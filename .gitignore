@@ -1,0 +1,25 @@
+.venv/
+data/
+__pycache__/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Security audit report (internal details)
+SECURITY_AUDIT.md
+
+# Per-machine Compose additions (labels, extra networks); list it in COMPOSE_FILE in .env
+compose.local.yml
+
+# Private operator files (kept only on the owner's machine)
+CLAUDE.local.md
+.claude/commands/security-audit.md
+
+# Private migration runbook for the owner's own server
+MIGRATION.local.md
+
+# Private backup checklist for the owner's own server
+BACKUP_CHECKLIST.local.md
+RELEASE_CHECKLIST.local.md
+scripts/private-terms.local.txt

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reminders and alerts · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+[hidden] { display: none !important; }
+.lead { color: var(--text-secondary); margin: 0 0 16px; }
+.err { color: var(--critical); }
+.row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 14px 0; border-top: 1px solid var(--border); }
+.row:first-child { border-top: 0; padding-top: 4px; }
+.row .top { display: flex; align-items: center; gap: 10px; }
+.row .top label { margin: 0; color: var(--text-primary); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.when { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--text-secondary); padding-left: 26px; }
+.when input:not([type="checkbox"]):not([type="radio"]), .when select { width: auto; max-width: none; padding: 7px 10px; }
+.when input[type="number"] { width: 76px; }
+.help { font-size: 13px; color: var(--text-muted); margin: 0; padding-left: 26px; }
+.bill { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.bill b { min-width: 120px; }
+.bill .url { color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; flex: 1; }
+label { display: block; margin: 14px 0 6px; }
+.actions { margin-top: 18px; }
+#msg p, #bill-msg { margin: 0 0 0 10px; }
+#bills + label { margin-top: 18px; }
+#bill-name, #bill-url { max-width: 460px; }
+#low { max-width: 200px; }
+#channel .card { margin-bottom: 16px; }
+#channel .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</a>
+  <nav aria-label="Main"><a href="/">Back to the dashboard</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="pagetitle"><h1>Reminders and alerts</h1></div>
+  <div class="subtabs" role="tablist" aria-label="Reminder views" id="views"></div>
+  <div data-view="reminders">
+  <p class="lead">Gentle nudges to keep your money habits. They never include amounts. Anything already done (a reflection you've written, a plan you've made) isn't reminded.</p>
+  <div id="channel"></div>
+  <section class="card">
+    <div id="kinds"></div>
+    <h2>Quiet hours</h2>
+    <p class="sub">Nothing is sent between these hours (spending alerts follow the same rule). A reminder set for the night waits until morning.</p>
+    <div class="when"><span>From</span><select id="q-start" aria-label="Quiet hours start"></select><span>to</span><select id="q-end" aria-label="Quiet hours end"></select></div>
+    <div class="actions"><button class="primary" id="save" type="button">Save reminders</button><button id="test" type="button">Send a test</button><span id="msg" role="status"></span></div>
+  </section>
+  </div>
+  <div data-view="warnings" hidden>
+  <section class="card">
+    <h2>Low balance warning</h2>
+    <p class="sub">You are warned, on Today and on your phone, when checking is forecast to dip below this amount in the next five weeks.</p>
+    <label for="low">Warn me below</label><input type="number" id="low" min="0" step="50" inputmode="decimal">
+    <p class="sub" id="low-default"></p>
+    <div class="actions"><button class="primary" id="low-save" type="button">Save</button><span id="low-msg" role="status"></span></div>
+  </section>
+  <section class="card">
+    <h2>Spending alerts</h2>
+    <p class="sub">These come on their own when something happens, never at night: a category limit nearly used up or passed, a charge much bigger than usual, a new subscription, a card payment due soon, and a bank connection that needs repair. Quiet hours apply to them too.</p>
+  </section>
+  </div>
+  <div data-view="bills" hidden>
+  <section class="card">
+    <h2>Bills to remind you about</h2>
+    <p class="sub">Add a bill by its name as it appears in Spending, under Recurring. If you save a link to the payee's own payment page (it must start with https://), the reminder opens it when you tap it. {{APP_NAME}} never makes a payment: it only opens the page. Turn on “Bills coming up” in the Reminders and quiet hours view for these to be sent.</p>
+    <div id="bills"></div>
+    <label for="bill-name">Bill name</label><input type="text" id="bill-name" maxlength="60" placeholder="e.g. Fastnet Internet">
+    <label for="bill-url">Pay page (optional)</label><input type="url" id="bill-url" maxlength="300" placeholder="https://">
+    <div class="actions"><button id="bill-add" type="button">Add bill</button><span id="bill-msg" role="status"></span></div>
+  </section>
+  </div>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+initViews([["reminders", "Reminders and quiet hours"], ["bills", "Bills"], ["warnings", "Warnings"]]);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const say = (id, text, cls) => { $(id).textContent = text; $(id).className = cls || ""; };
+const hour = (h) => String(h).padStart(2, "0") + ":00";
+let V = null;
+const rows = {};
+
+function field(type, value, label, attrs) {
+  const i = el("input"); i.type = type; i.value = value; i.setAttribute("aria-label", label);
+  for (const [k, v] of Object.entries(attrs || {})) i.setAttribute(k, v);
+  return i;
+}
+function render(view) {
+  V = view;
+  renderChannel(view);
+  const host = $("kinds");
+  host.replaceChildren();
+  for (const k of view.kinds) {
+    const row = el("div", "row");
+    const on = el("input"); on.type = "checkbox"; on.checked = k.enabled; on.id = "on-" + k.kind;
+    const lab = el("label"); lab.htmlFor = on.id; lab.append(on, document.createTextNode(k.label));
+    const when = el("div", "when");
+    const r = { on };
+    if (k.shape === "weekly") {
+      r.weekday = el("select"); r.weekday.setAttribute("aria-label", k.label + ": day of the week");
+      view.weekdays.forEach((d, i) => { const o = el("option", "", d); o.value = i; r.weekday.append(o); });
+      r.weekday.value = k.weekday;
+      when.append(el("span", "", "Every"), r.weekday);
+    } else if (k.shape === "monthly") {
+      r.day = field("number", k.day, k.label + ": day of the month", { min: 1, max: 28 });
+      when.append(el("span", "", "On day"), r.day, el("span", "", "of the month"));
+    } else if (k.shape === "fresh") {
+      r.every = el("select"); r.every.setAttribute("aria-label", k.label + ": how often");
+      for (const [v, t] of [["year", "On New Year's Day"], ["month", "On the 1st of every month"]]) { const o = el("option", "", t); o.value = v; r.every.append(o); }
+      r.every.value = k.every;
+      when.append(r.every);
+    } else if (k.shape === "daily") {
+      when.append(el("span", "", "When it happens,"));
+    } else if (k.shape === "yearly") {
+      r.weeks_before = field("number", k.weeks_before, k.label + ": weeks before", { min: 1, max: 8 });
+      when.append(r.weeks_before, el("span", "", "weeks before it's due"));
+    } else {
+      r.days_before = field("number", k.days_before, k.label + ": days before", { min: 0, max: 14 });
+      when.append(r.days_before, el("span", "", "days before it usually comes out"));
+    }
+    r.time = field("time", k.time, k.label + ": time");
+    when.append(el("span", "", "at"), r.time);
+    rows[k.kind] = r;
+    row.append(el("div", "top", "").appendChild(lab).parentNode, when, el("p", "help", k.help));
+    host.append(row);
+  }
+  for (const id of ["q-start", "q-end"]) {
+    const s = $(id); s.replaceChildren();
+    for (let h = 0; h < 24; h++) { const o = el("option", "", hour(h)); o.value = h; s.append(o); }
+  }
+  $("q-start").value = view.quiet.start; $("q-end").value = view.quiet.end;
+  const bills = $("bills");
+  bills.replaceChildren(...(view.bills.length ? view.bills.map((b) => { const d = el("div", "bill"); d.append(el("b", "", b.name)); return d; })
+    : [el("p", "sub", "No bills added yet.")]));
+  view.bills.forEach((b, i) => {
+    const rm = el("button", "", "Remove"); rm.type = "button";
+    rm.onclick = async () => { try { render(await api("/api/reminders/bill/remove", { name: b.name })); } catch (e) { say("bill-msg", e.message, "err"); } };
+    bills.children[i].append(el("span", "url", b.url || "no pay link"), rm);
+  });
+}
+$("save").onclick = async () => {
+  const kinds = {};
+  for (const [k, r] of Object.entries(rows)) {
+    const o = { enabled: r.on.checked, time: r.time.value };
+    if (r.weekday) o.weekday = Number(r.weekday.value);
+    if (r.day) o.day = Number(r.day.value);
+    if (r.days_before) o.days_before = Number(r.days_before.value);
+    if (r.weeks_before) o.weeks_before = Number(r.weeks_before.value);
+    if (r.every) o.every = r.every.value;
+    kinds[k] = o;
+  }
+  $("save").disabled = true;
+  try { render(await api("/api/reminders", { kinds, quiet: { start: Number($("q-start").value), end: Number($("q-end").value) } })); say("msg", "Saved.", "ok"); }
+  catch (e) { say("msg", e.message, "err"); }
+  $("save").disabled = false;
+};
+// Where reminders and alerts go: the household's own ntfy topic, or (on a server with one household) the server's.
+function renderChannel(view) {
+  const owner = SESSION && SESSION.role === "owner";
+  const host = $("channel");
+  const box = el("section", "card");
+  const lines = {
+    household: `Reminders and alerts go to your household's ntfy topic "${view.own && view.own.topic}" on ${view.own && view.own.url}.`,
+    server: "Reminders and alerts go to the phones subscribed to this server's notifications (ntfy).",
+    none: view.shared ? "Notifications aren't set up for this household yet, so reminders and alerts have nowhere to go. Add an ntfy topic below."
+      : "Notifications aren't set up yet, so reminders and alerts have nowhere to go. Add an ntfy topic below (or the server's NTFY_URL and NTFY_TOPIC).",
+  };
+  box.append(el("h2", "", "Where they go"), el("p", view.channel === "none" ? "sub err" : "sub", lines[view.channel] || lines.none));
+  if (!owner) { host.replaceChildren(box); return; }
+  const form = el("div");
+  form.hidden = view.channel === "household";
+  const grid = el("div", "grid");
+  const input = (id, label, type, value, extra) => {
+    const wrap = el("div"); const lab = el("label", "", label); lab.htmlFor = id;
+    const i = el("input"); i.id = id; i.type = type; i.value = value || "";
+    for (const [k, v] of Object.entries(extra || {})) i.setAttribute(k, v);
+    wrap.append(lab, i); grid.append(wrap); return i;
+  };
+  const url = input("ch-url", "ntfy server", "url", view.own ? view.own.url : "https://ntfy.sh", { autocomplete: "off" });
+  const topic = input("ch-topic", "Topic", "text", view.own ? view.own.topic : "", { autocomplete: "off", maxlength: "64" });
+  const token = input("ch-token", view.own && view.own.token ? "Access token (saved; leave empty to keep it)" : "Access token (if your topic needs one)",
+    "password", "", { autocomplete: "off" });
+  const msg = el("span"); msg.setAttribute("role", "status");
+  const save = el("button", "primary", "Use this topic"); save.type = "button";
+  save.onclick = async () => {
+    const body = { url: url.value, topic: topic.value };
+    if (token.value) body.token = token.value;
+    try { render(await api("/api/reminders/channel", body)); say("msg", "Saved. Send a test to check it arrives.", "ok"); }
+    catch (e) { msg.textContent = e.message; msg.className = "err"; }
+  };
+  form.append(el("p", "help", "Install the ntfy app on your phones and subscribe to the same topic. Pick a topic name nobody would guess, or one that needs a token."),
+    grid, el("div", "actions"));
+  form.lastChild.append(save, msg);
+  box.append(form);
+  if (view.channel === "household") {
+    const change = el("button", "", "Change"); change.type = "button";
+    change.onclick = () => { form.hidden = false; change.hidden = true; };
+    const stop = el("button", "", view.shared ? "Stop sending alerts" : "Use the server's notifications instead"); stop.type = "button";
+    stop.onclick = async () => { try { render(await api("/api/reminders/channel", { clear: true })); } catch (e) { say("msg", e.message, "err"); } };
+    if (!view.shared && !view.server_ntfy) stop.textContent = "Stop sending alerts";
+    const row = el("div", "actions"); row.append(change, stop); box.append(row);
+  } else if (view.channel === "server") {
+    const own = el("button", "", "Use our own topic instead"); own.type = "button";
+    form.hidden = true;
+    own.onclick = () => { form.hidden = false; own.hidden = true; };
+    const row = el("div", "actions"); row.append(own); box.insertBefore(row, form);
+  }
+  host.replaceChildren(box);
+}
+$("test").onclick = async () => {
+  try { await api("/api/reminders/test", {}); say("msg", "Test sent. It should arrive in a moment.", "ok"); } catch (e) { say("msg", e.message, "err"); }
+};
+$("bill-add").onclick = async () => {
+  try { render(await api("/api/reminders/bill", { name: $("bill-name").value, url: $("bill-url").value })); $("bill-name").value = ""; $("bill-url").value = ""; say("bill-msg", "Added.", "ok"); }
+  catch (e) { say("bill-msg", e.message, "err"); }
+};
+api("/api/reminders").then(render).catch((e) => say("msg", "Couldn't load: " + e.message, "err"));
+api("/api/setup").then((s) => { $("low").value = s.low_balance; $("low-default").textContent = `Standard setting: ${s.low_balance_default}.`; }).catch(() => {});
+$("low-save").onclick = async () => {
+  if ($("low").value === "") { say("low-msg", "Enter an amount, for example 500.", "err"); return; }
+  $("low-save").disabled = true;
+  try { await api("/api/setup", { low_balance: $("low").value }); say("low-msg", "Saved.", "ok"); } catch (e) { say("low-msg", e.message, "err"); }
+  $("low-save").disabled = false;
+};
+</script>
+</body>
+</html>

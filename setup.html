@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+.hero { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.hero img { width: 72px; height: 72px; border-radius: 16px; flex: none; }
+.lead { color: var(--text-secondary); margin: 4px 0 20px; }
+.steps { display: flex; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.steps li { flex: 1; height: 5px; border-radius: 3px; background: var(--border); }
+.steps li.on { background: var(--accent); }
+.names input { margin-bottom: 8px; display: block; }
+.choices { display: grid; gap: 12px; }
+.choice { border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.choice h3 { font-size: 16px; margin: 0 0 2px; }
+.choice p { margin: 0 0 10px; color: var(--text-secondary); font-size: 14px; }
+.choice input { max-width: 340px; }
+.choice label { margin: 8px 0 4px; }
+.err { color: var(--critical); }
+#msg p { margin: 8px 0 0; }
+.preview { font-weight: 600; margin-top: 10px; }
+[hidden] { display: none !important; }
+label { display: block; margin: 14px 0 6px; }
+#p-income, #p-save { max-width: 220px; }
+.actions { margin-top: 18px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" class="narrow" tabindex="-1">
+  <div class="hero">
+    <img src="/logo.png" alt="">
+    <div><h1>Welcome to {{APP_NAME}}</h1>
+      <p class="lead" id="lead">A few quick questions, then you can look around. You can change any of this later.</p></div>
+  </div>
+  <ol class="steps" id="steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+
+  <section class="card" id="step1">
+    <h2>Who is in your household?</h2>
+    <p class="sub">First names. They're used to show who spent what, and to address the advisor's notes. Just you? Enter one name.</p>
+    <div class="names" id="names"></div>
+    <button id="add-name" type="button">Add another person</button>
+    <div class="actions"><button class="primary" id="next1">Next</button></div>
+  </section>
+
+  <section class="card" id="step2" hidden>
+    <h2>Money and time</h2>
+    <p class="sub">How amounts are shown, and which time zone the daily update and alerts follow.</p>
+    <label for="currency">Currency</label><select id="currency"></select>
+    <label for="locale">Number format</label><select id="locale"></select>
+    <p class="preview" id="preview"></p>
+    <label for="tz">Time zone</label><select id="tz"></select>
+    <div class="actions"><button id="back2" type="button">Back</button><button class="primary" id="next2">Next</button></div>
+  </section>
+
+  <section class="card" id="step3" hidden>
+    <h2>Your first month plan</h2>
+    <p class="sub">{{APP_NAME}} works best as a simple routine: plan each month, look back each week, and adjust each quarter. Start with the month: roughly what comes in, and how much you'd like to save before spending anything. Leave either blank if you're not sure; the plan fills in from your accounts once they're added.</p>
+    <label for="p-income">Money coming in this month</label><input type="number" id="p-income" min="0" step="50" inputmode="decimal">
+    <label for="p-save">Save first</label><input type="number" id="p-save" min="0" step="50" inputmode="decimal">
+    <label for="p-intent">Intention for the month (optional)</label><input type="text" id="p-intent" maxlength="200" placeholder="e.g. Cook at home more">
+    <div class="actions"><button id="back3" type="button">Back</button><button id="skip3" type="button">Later</button><button class="primary" id="next3">Save the plan</button></div>
+  </section>
+
+  <section class="card" id="step4" hidden>
+    <h2>Add your accounts</h2>
+    <p class="sub">Pick how to get your transactions in. You can use more than one way, and add more any time on the Banks page.</p>
+    <div class="choices">
+      <div class="choice"><h3>Import a file</h3>
+        <p>Download transactions from your bank's website as a CSV or OFX/QFX file and add it. No account with anyone else needed.</p>
+        <button id="go-import" type="button">Import a file</button></div>
+      <div class="choice" id="plaid-choice" hidden><h3>Connect a bank automatically</h3>
+        <p>Read-only access through Plaid keeps transactions up to date every day.</p>
+        <button id="go-plaid" type="button">Connect a bank</button></div>
+      <div class="choice" id="plaid-setup" hidden><h3>Connect US and Canadian banks automatically (Plaid)</h3>
+        <div id="plaid-setup-body"></div></div>
+      <div class="choice"><h3>Connect through SimpleFIN or Enable Banking</h3>
+        <p>Read-only daily updates without Plaid: SimpleFIN Bridge is a separate service you sign up for; Enable Banking is free for your own accounts at banks in the EU and UK.</p>
+        <button id="go-connect" type="button">Connect a bank</button></div>
+      <div class="choice"><h3>Look around with demo data</h3>
+        <p>A made-up household with a year of activity. Remove it whenever you like.</p>
+        <button id="go-demo" type="button">Use demo data</button></div>
+    </div>
+    <p class="sub" id="ai-later" hidden>AI (the Ask tab, category suggestions and a monthly written review) is off. You can turn it on later on the This server page, under AI, with Claude, ChatGPT, Gemini or a model on your own computer.</p>
+    <div class="actions"><button id="back4" type="button">Back</button><button id="skip" type="button">Skip for now</button></div>
+  </section>
+  <div id="msg" role="status"></div>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const say = (text, cls) => $("msg").replaceChildren(el("p", cls, text));
+const CURRENCIES = [["USD", "US dollar", "en-US"], ["CAD", "Canadian dollar", "en-CA"], ["GBP", "British pound", "en-GB"],
+  ["EUR", "Euro", "de-DE"], ["AUD", "Australian dollar", "en-AU"], ["NZD", "New Zealand dollar", "en-NZ"], ["CHF", "Swiss franc", "de-CH"],
+  ["SEK", "Swedish krona", "sv-SE"], ["NOK", "Norwegian krone", "nb-NO"], ["DKK", "Danish krone", "da-DK"], ["PLN", "Polish złoty", "pl-PL"],
+  ["CZK", "Czech koruna", "cs-CZ"], ["JPY", "Japanese yen", "ja-JP"], ["INR", "Indian rupee", "en-IN"], ["MXN", "Mexican peso", "es-MX"],
+  ["BRL", "Brazilian real", "pt-BR"]];
+const LOCALES = [["en-US", "1,234.56"], ["en-GB", "1,234.56 (UK)"], ["en-CA", "1,234.56 (Canada)"], ["en-AU", "1,234.56 (Australia)"],
+  ["en-NZ", "1,234.56 (New Zealand)"], ["en-IN", "1,23,456.78 (India)"], ["de-DE", "1.234,56 (Germany)"], ["de-CH", "1’234.56 (Switzerland)"],
+  ["fr-FR", "1 234,56 (France)"], ["es-ES", "1.234,56 (Spain)"], ["es-MX", "1,234.56 (Mexico)"], ["it-IT", "1.234,56 (Italy)"],
+  ["nl-NL", "1.234,56 (Netherlands)"], ["pt-BR", "1.234,56 (Brazil)"], ["sv-SE", "1 234,56 (Sweden)"], ["nb-NO", "1 234,56 (Norway)"],
+  ["da-DK", "1.234,56 (Denmark)"], ["pl-PL", "1 234,56 (Poland)"], ["cs-CZ", "1 234,56 (Czechia)"], ["ja-JP", "1,234.56 (Japan)"]];
+const opt = (v, label) => { const o = el("option", "", label); o.value = v; return o; };
+let state = {};
+
+function showStep(n) {
+  for (const i of [1, 2, 3, 4]) $("step" + i).hidden = i !== n;
+  [...$("steps").children].forEach((li, i) => li.classList.toggle("on", i < n));
+  $("lead").hidden = n !== 1;
+  $("msg").replaceChildren();
+}
+function nameInput(value) {
+  const i = el("input"); i.type = "text"; i.maxLength = 30; i.value = value || ""; i.placeholder = "First name"; i.setAttribute("aria-label", "Person's first name");
+  $("names").append(i); return i;
+}
+function preview() {
+  try { $("preview").textContent = "Looks like: " + new Intl.NumberFormat($("locale").value, { style: "currency", currency: $("currency").value }).format(1234.5); }
+  catch { $("preview").textContent = ""; }
+}
+async function save(values) { await api("/api/setup", values); }
+
+async function start() {
+  state = await api("/api/setup");
+  const names = state.people.length ? state.people : [(state.user || "").split(" ")[0] || ""];
+  for (const n of names) nameInput(n);
+  $("currency").replaceChildren(...CURRENCIES.map(([c, label]) => opt(c, `${c} · ${label}`)));
+  $("locale").replaceChildren(...LOCALES.map(([l, label]) => opt(l, label)));
+  $("currency").value = CURRENCIES.some((c) => c[0] === state.currency) ? state.currency : "USD";
+  $("locale").value = LOCALES.some((l) => l[0] === state.locale) ? state.locale : "en-US";
+  let zones = [];
+  try { zones = Intl.supportedValuesOf("timeZone"); } catch { zones = ["UTC", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Tokyo", "Australia/Sydney"]; }
+  const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!zones.includes("UTC")) zones.unshift("UTC");
+  $("tz").replaceChildren(...zones.map((z) => opt(z, z.replaceAll("_", " "))));
+  // A saved zone wins; on a fresh install (still the server default) suggest this browser's.
+  $("tz").value = state.done || state.timezone !== "UTC" ? state.timezone : (zones.includes(mine) ? mine : "UTC");
+  if (!zones.includes($("tz").value)) $("tz").value = "UTC";
+  showPlaid();
+  $("ai-later").hidden = !(state.admin && !state.ai_configured);
+  preview();
+  showStep(1);
+}
+// Plaid: offered when the server has its keys. Without them, the server's admin can paste them here (checked with
+// Plaid, then kept encrypted on the server); anyone else is told who can set it up.
+function showPlaid() {
+  $("plaid-choice").hidden = !state.plaid_ready;
+  const body = $("plaid-setup-body"); body.replaceChildren();
+  $("plaid-setup").hidden = !!state.plaid_ready;
+  if (state.plaid_ready) return;
+  if (state.plaid_set_up) {
+    body.append(el("p", "", state.admin ? "Plaid is set up on this server but not offered to this household. Change that on the This server page, under Paid services."
+                                        : "Plaid isn't offered to this household on this server. Ask whoever runs it."));
+    return;
+  }
+  if (!state.admin || !state.plaid_editable) {
+    body.append(el("p", "", "Plaid isn't set up on this server. Whoever runs it can add it; until then, the other ways here work."));
+    return;
+  }
+  const secretName = state.plaid_env === "production" ? "Production" : "Sandbox";
+  const how = el("p");
+  const site = el("a", "", "plaid.com"); site.href = "https://plaid.com"; site.target = "_blank"; site.rel = "noopener";
+  how.append("Read-only, updated every day. It needs a Plaid account of your own: sign up at ", site,
+    ` (Plaid may charge for each connected bank; see their pricing). In Plaid's dashboard, open Developers, then Keys, and paste the client ID and the ${secretName} secret here. Only you see this, because you run this server.`);
+  const idIn = el("input"); idIn.id = "plaid-id"; idIn.autocomplete = "off"; idIn.spellcheck = false; idIn.maxLength = 100;
+  const secIn = el("input"); secIn.id = "plaid-secret"; secIn.type = "password"; secIn.autocomplete = "off"; secIn.maxLength = 100;
+  const l1 = el("label", "", "Client ID"); l1.htmlFor = "plaid-id";
+  const l2 = el("label", "", `${secretName} secret`); l2.htmlFor = "plaid-secret";
+  const go = el("button", "", "Check and save"); go.type = "button";
+  go.addEventListener("click", async () => {
+    go.disabled = true; say("Checking the keys with Plaid…");
+    try {
+      await api("/api/admin/plaid", { client_id: idIn.value.trim(), secret: secIn.value.trim() });
+      state = await api("/api/setup");
+      showPlaid();
+      say("Plaid is set up. Connect a bank whenever you like.", "ok");
+    } catch (e) { say(e.message, "err"); } finally { go.disabled = false; }
+  });
+  const actions = el("div"); actions.append(go);
+  body.append(how, l1, idIn, l2, secIn, actions);
+}
+$("add-name").onclick = () => { if ($("names").children.length < 8) nameInput("").focus(); };
+$("currency").onchange = () => { const c = CURRENCIES.find((x) => x[0] === $("currency").value); if (c) $("locale").value = c[2]; preview(); };
+$("locale").onchange = preview;
+$("next1").onclick = async () => {
+  const people = [...$("names").children].map((i) => i.value.trim()).filter(Boolean);
+  if (!people.length) { say("Enter at least one name.", "err"); return; }
+  $("next1").disabled = true;
+  try { await save({ people }); showStep(2); } catch (e) { say(e.message, "err"); }
+  $("next1").disabled = false;
+};
+$("back2").onclick = () => showStep(1);
+$("next2").onclick = async () => {
+  $("next2").disabled = true;
+  try { await save({ currency: $("currency").value, locale: $("locale").value, timezone: $("tz").value }); showStep(3); }
+  catch (e) { say(e.message, "err"); }
+  $("next2").disabled = false;
+};
+$("back3").onclick = () => showStep(2);
+$("skip3").onclick = () => showStep(4);
+$("next3").onclick = async () => {
+  const income = $("p-income").value, save_first = $("p-save").value, intention = $("p-intent").value.trim();
+  if (!income && !save_first && !intention) { showStep(4); return; }
+  $("next3").disabled = true;
+  try {
+    const d = new Date(), month = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    await api("/api/kakeibo/plan", { month, income, savings_target: save_first, needs: "", wants: "", culture: "", extra: "", intention });
+    showStep(4);
+  } catch (e) { say(e.message, "err"); }
+  $("next3").disabled = false;
+};
+$("back4").onclick = () => showStep(3);
+async function finish(to) {
+  try { await save({ done: true }); location.href = to; } catch (e) { say(e.message, "err"); }
+}
+// Straight to the Banks page: before any data there's no dashboard to hold it.
+$("go-import").onclick = () => finish("/banks#add-accounts");
+$("go-plaid").onclick = () => finish("/banks");
+$("go-connect").onclick = () => finish("/banks#add-accounts");
+$("skip").onclick = () => finish("/");
+$("go-demo").onclick = async () => {
+  $("go-demo").disabled = true; say("Setting up the demo household…", "meta");
+  try { await api("/api/demo", { action: "seed" }); await finish("/"); }
+  catch (e) { say("Couldn't add demo data: " + e.message, "err"); $("go-demo").disabled = false; }
+};
+start().catch((e) => say("Couldn't load: " + e.message, "err"));
+</script>
+</body>
+</html>

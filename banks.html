@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linked banks · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+.imp { margin-top: 12px; }
+.mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; width: 100%; }
+.wide { flex: 1 1 280px; min-width: 0; }
+.imp-grid { display: grid; grid-template-columns: minmax(150px, max-content) minmax(180px, 320px); gap: 8px 12px; align-items: center; margin: 10px 0; }
+.qrbox { margin: 8px 0; } .qr { width: 220px; height: 220px; display: block; border-radius: 8px; }
+.big { font-size: 28px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; margin: 6px 0; }
+.imp-grid label { color: var(--text-secondary); font-size: 14px; }
+.imp-grid input { min-width: 0; width: 100%; box-sizing: border-box; }
+@media (max-width: 560px) { .imp-grid { grid-template-columns: minmax(0, 1fr); } }  /* one column on a phone: nothing sticks out of its card */
+.imp-grid[hidden], .imp-grid label[hidden] { display: none; }
+#imp-sample { font-size: 13px; border-collapse: collapse; } #imp-sample th, #imp-sample td { padding: 3px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+#msg p { margin: 6px 0; } 
+.st-1 { margin-bottom:0 !important; }
+.st-2 { font-size:16px !important; margin:0 0 4px !important; }
+.tablewrap { overflow-x: auto; }
+.qrbox { margin: 10px 0; padding: 10px; background: #fff; border-radius: 14px; width: max-content; }
+.qr { width: 220px; height: 220px; display: block; }
+.big { font-size: 30px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; margin: 8px 0; }
+.row-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</a>
+  <nav aria-label="Main"><a href="/">Back to the dashboard</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="pagetitle"><h1>Banks and devices</h1><p>Connect your accounts, manage the phone and Mac apps, and see who has signed in.</p></div>
+
+  <div class="subtabs" role="tablist" aria-label="Banks and devices views" id="views"></div>
+
+  <div data-view="accounts">
+  <section class="card" id="plaid-card">
+    <div class="actions">
+      <button class="primary" id="add">Add accounts</button>
+      <button id="sync">Sync now</button>
+      <span class="meta" id="status" role="status"></span>
+    </div>
+    <p class="sub st-1" id="plaid-on" hidden><b>Plaid is set up on this server</b>, so banks in the US and Canada connect
+      automatically. You log in to your bank inside Plaid's window; your credentials never reach this app. Access is
+      read-only: nothing here can move money.<span id="plaid-sandbox" hidden> Plaid is in test mode (sandbox): only its
+      made-up test banks work.</span></p>
+    <p class="sub st-1" id="plaid-off" hidden><b>Plaid isn't set up on this server</b>, so banks don't connect through it.
+      You can still import files from your bank, or connect through SimpleFIN or Enable Banking, under Add accounts.
+      <span id="no-plaid-who">Whoever runs this server can set up Plaid (<a href="/#help/admin">Help, “For whoever runs the app”</a>).</span>
+      <span id="no-plaid-admin" hidden>You run this server: add Plaid's keys on <a href="/#admin">This server</a>, under Paid services.
+      It takes a free Plaid account and a minute.</span></p>
+    <div id="msg" role="status"></div>
+  </section>
+  <section class="card">
+    <div id="items"><p class="meta">Loading…</p></div>
+  </section>
+  <section class="card" id="maint-card" hidden>
+    <h2 class="st-2">Renewals coming up</h2>
+    <p class="sub">Bank approvals and keys expire on a schedule. You'll also get an ntfy alert ahead of each one.</p>
+    <div id="maint"></div>
+  </section>
+
+  </div>
+
+  <div data-view="add-accounts" hidden>
+  <details class="fold" id="import">
+    <summary><span>Import a file from any bank<small>CSV, OFX or QFX downloaded from your bank</small></span></summary>
+    <div class="body">
+    <p class="sub">Most banks let you download transactions as a <b>CSV</b> or an <b>OFX/QFX</b> file. Choose the file and
+      the app shows what it found before saving anything. Importing the same file again won't create duplicates.</p>
+    <div class="actions">
+      <input type="file" id="imp-file" accept=".csv,.ofx,.qfx,text/csv" aria-label="Bank file (CSV, OFX or QFX)">
+    </div>
+    <div id="imp-body" class="imp" hidden>
+      <p class="meta" id="imp-found"></p>
+      <div id="imp-csv" hidden>
+        <div class="imp-grid">
+          <label for="imp-institution">Bank</label><input type="text" id="imp-institution" maxlength="60" placeholder="e.g. First Credit Union">
+          <label for="imp-account">Account name</label><input type="text" id="imp-account" maxlength="60" placeholder="e.g. Everyday checking">
+          <label for="imp-type">Account type</label>
+          <select id="imp-type"><option value="depository|checking">Checking</option><option value="depository|savings">Savings</option>
+            <option value="credit|credit card">Credit card</option><option value="loan|loan">Loan</option></select>
+          <label for="imp-date">Date column</label><select id="imp-date"></select>
+          <label for="imp-desc">Description column</label><select id="imp-desc"></select>
+          <label for="imp-layout">Amounts</label>
+          <select id="imp-layout"><option value="one">One column (positive and negative)</option>
+            <option value="two">Two columns (money out, money in)</option></select>
+          <label for="imp-amount" id="imp-amount-l">Amount column</label><select id="imp-amount"></select>
+          <label for="imp-sign" id="imp-sign-l">In this column, spending is</label>
+          <select id="imp-sign"><option value="negative">negative (a minus sign)</option><option value="positive">positive</option></select>
+          <label for="imp-debit" id="imp-debit-l">Money out column</label><select id="imp-debit"></select>
+          <label for="imp-credit" id="imp-credit-l">Money in column</label><select id="imp-credit"></select>
+          <label for="imp-balance">Current balance (optional)</label><input type="text" id="imp-balance" inputmode="decimal" maxlength="14" placeholder="as of the last row; owed amount for a card">
+          <label for="imp-cat">Category column (optional)</label><select id="imp-cat"></select>
+          <label for="imp-save">Remember this layout as</label><input type="text" id="imp-save" maxlength="60" placeholder="optional, e.g. First CU export">
+        </div>
+        <div class="tablewrap"><table id="imp-sample"></table></div>
+      </div>
+      <div class="actions"><button class="primary" id="imp-go">Import</button></div>
+    </div>
+    <div id="imp-msg"></div>
+  </div>
+  </details>
+  <details class="fold" >
+    <summary><span>Import an Apple Card statement<small>The only way to bring in Apple Card: its monthly CSV from the Wallet app</small></span></summary>
+    <div class="body">
+    <p class="sub">The app brings in Apple Card only from its statement, not through an automatic connection. Once a month, after a statement closes: in the iPhone Wallet app tap
+      <b>Apple Card → Card Balance → the month → Export → CSV</b>, then choose that file here. Importing the same month
+      again won't create duplicates.</p>
+    <div class="actions">
+      <label class="meta" for="apple-owner">Whose card?</label>
+      <select id="apple-owner" aria-label="Whose Apple Card">
+        <option value="__other__">Someone else…</option>
+      </select>
+      <input type="text" id="apple-owner-other" maxlength="30" placeholder="Their first name" hidden aria-label="Card owner's name">
+      <input type="file" id="apple-file" accept=".csv,text/csv" aria-label="Apple Card CSV file">
+      <button class="primary" id="apple-import" disabled>Import</button>
+    </div>
+    <div id="apple-msg"></div>
+  </div>
+  </details>
+  <details class="fold" id="plaid-fold">
+    <summary><span>Connect a bank in the US or Canada (Plaid)<small id="plaid-fold-sub">Automatic, read-only, through Plaid</small></span></summary>
+    <div class="body">
+    <div id="plaid-add-on" hidden>
+      <p class="sub">Plaid is set up on this server. You log in to your bank inside Plaid's window (your credentials never
+        reach this app), choose the accounts to share, and they update every day. Access is read-only.</p>
+      <div class="actions"><button class="primary" id="plaid-connect">Connect a bank</button></div>
+    </div>
+    <div id="plaid-add-off" hidden>
+      <p class="sub">Plaid isn't set up on this server, so this way isn't available. Use a file import, SimpleFIN or Enable
+        Banking instead, or ask whoever runs this server to set up Plaid.</p>
+      <p class="sub" id="plaid-add-admin" hidden>You run this server: add Plaid's keys on <a href="/#admin">This server</a>,
+        under Paid services. It takes a free Plaid account and a minute.</p>
+    </div>
+  </div>
+  </details>
+  <details class="fold" id="simplefin">
+    <summary><span>Connect with SimpleFIN<small>Another read-only way to bring in your accounts</small></span></summary>
+    <div class="body">
+    <p class="sub">An alternative to Plaid. <a href="https://bridge.simplefin.org" target="_blank" rel="noopener noreferrer">SimpleFIN Bridge</a>
+      is a separate service that reads your accounts (read-only) and hands this app your transactions every day.
+      In your SimpleFIN account, create a <b>Setup Token</b>, paste it below, and it is used once to connect. Your bank
+      login stays with SimpleFIN; this app only receives the transaction feed.</p>
+    <div class="imp-grid">
+      <label for="sf-token">Setup Token</label><input type="text" id="sf-token" autocomplete="off" spellcheck="false" placeholder="paste the long token here">
+      <label for="sf-label">Name (optional)</label><input type="text" id="sf-label" maxlength="40" placeholder="e.g. Our banks">
+    </div>
+    <div class="actions"><button class="primary" id="sf-go">Connect</button></div>
+    <div id="sf-links"></div>
+    <div id="sf-msg"></div>
+  </div>
+  </details>
+  <details class="fold" id="eb">
+    <summary><span>Connect a European or UK bank (Enable Banking)<small>Open banking for banks in the EU and UK</small></span></summary>
+    <div class="body">
+    <p class="sub">Open banking for banks in the EU and UK, through <a href="https://enablebanking.com" target="_blank" rel="noopener noreferrer">Enable Banking</a>.
+      It's free for your own accounts, and read-only. You register your own free application there once; after that you
+      approve each bank on the bank's own website. Approval lasts up to about 180 days, then you approve again.</p>
+    <div id="eb-msg"></div>
+    <div id="eb-setup" hidden>
+      <p class="meta"><b>One-time setup</b></p>
+      <ol class="sub">
+        <li>Make a key for this app: <button id="eb-key">Create my key</button></li>
+        <li>At Enable Banking's control panel, register an application in <b>production</b> mode. Upload the certificate below,
+          and use this as the redirect address: <code id="eb-redirect"></code></li>
+        <li>Paste the Application ID it gives you, then click Save:
+          <div class="imp-grid"><label for="eb-appid">Application ID</label><input type="text" id="eb-appid" autocomplete="off" spellcheck="false"></div>
+          <button id="eb-app" class="primary">Save</button></li>
+      </ol>
+      <div id="eb-cert-wrap" hidden><label for="eb-cert" class="meta">Certificate to upload (safe to share; it is the public half)</label>
+        <textarea id="eb-cert" readonly rows="6" class="mono" aria-label="Certificate to upload"></textarea></div>
+    </div>
+    <div id="eb-ready" hidden>
+      <div class="imp-grid">
+        <label for="eb-country">Country</label><select id="eb-country"></select>
+        <label for="eb-bank">Bank</label><select id="eb-bank" disabled></select>
+      </div>
+      <div class="actions"><button id="eb-find">Find banks</button><button class="primary" id="eb-go" disabled>Connect</button></div>
+      <p class="sub">You'll be sent to your bank to approve read-only access, then brought back here. If you land on a page that
+        won't open, copy its whole address and paste it here:</p>
+      <div class="actions"><input type="text" id="eb-paste" class="wide" autocomplete="off" spellcheck="false" placeholder="https://…/bank/callback?code=…&state=…" aria-label="Address the bank sent you to">
+        <button id="eb-finish">Finish</button></div>
+    </div>
+    <div id="eb-links"></div>
+  </div>
+  </details>
+  <details class="fold" >
+    <summary><span>Try it with demo data<small>A made-up household to look around</small></span></summary>
+    <div class="body">
+    <p class="sub">Adds a made-up household (a checking account, savings and a credit card with a year of activity) so you
+      can look around without connecting anything. Remove it any time; your real accounts are not touched.</p>
+    <div class="actions"><button id="demo-add">Add demo data</button><button id="demo-clear">Remove demo data</button></div>
+    <div id="demo-msg"></div>
+  </div>
+  </details>
+  </div>
+
+  <div data-view="apps-devices" hidden>
+  <section class="card">
+    <h2 class="st-2">Apps</h2>
+    <p class="sub" id="apps-sub"></p>
+    <div id="apps-how"></div>
+    <div class="actions" id="apps-add" hidden><button id="apps-make" type="button">Add an app with a code</button></div>
+    <div id="apps-code" role="status"></div>
+    <div id="apps"><p class="meta">Loading…</p></div>
+    <div id="apps-msg" role="status"></div>
+  </section>
+  <section class="card">
+    <h2 class="st-2">Your signed-in devices</h2>
+    <p class="sub" id="sessions-sub">Where you're signed in. Sign out any you don't recognize.</p>
+    <div id="sessions"><p class="meta">Loading…</p></div>
+    <div class="actions"><button id="sessions-others" hidden>Sign out all other devices</button></div>
+    <div id="sessions-msg"></div>
+  </section>
+
+  </div>
+
+  <div data-view="security-activity" hidden>
+  <section class="card">
+    <h2 class="st-2">Security activity</h2>
+    <p class="sub">Recent sign-ins and bank changes for the household. Your phone gets an alert for a sign-in from a new
+      device or address, a refused sign-in, and any bank linked, repaired or removed.</p>
+    <div id="security"><p class="meta">Loading…</p></div>
+  </section>
+  </div>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const say = (text, cls) => { const p = el("p", cls, text); $("msg").replaceChildren(p); };
+// Sign out is a POST carrying this session's CSRF token, so a plain link (or another
+// site) can't sign you out; /auth/logout itself shows a "Sign out?" button.
+function signOut(e) {
+  if (e) e.preventDefault();
+  const f = document.createElement("form");
+  f.method = "post"; f.action = "/auth/logout";
+  const t = document.createElement("input");
+  t.type = "hidden"; t.name = "csrf"; t.value = SESSION.csrf;
+  f.append(t); document.body.append(f); f.submit();
+}
+
+const showView = initViews([["accounts", "Your accounts"], ["add-accounts", "Add accounts"], ["apps-devices", "Apps and devices"], ["security-activity", "Security"]]);
+function toAddAccounts() { history.replaceState(null, "", "#add-accounts"); showView("add-accounts"); }
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+const ERRORS = { ITEM_LOGIN_REQUIRED: "Needs you to log in again: use Repair", NO_TOKEN: "Connection is missing: use Repair" };
+const STALE_DAYS = 2;  // the sync runs daily, so two days without an update means something is off
+let ITEMS = null, SYNCING = null;  // null, or the bank ids being updated ("all" for every bank)
+
+// One badge per bank, the most important state first.
+function stateBadge(it) {
+  if (it.last_error) {
+    const b = el("span", "badge bad", "⚠ " + (ERRORS[it.last_error] || "Couldn't update: try Repair"));
+    b.title = it.last_error;
+    return b;
+  }
+  if (SYNCING === "all" || (SYNCING && SYNCING.includes(it.item_id))) return el("span", "badge busy", "↻ Updating now…");
+  if (!it.last_synced_at) return el("span", "badge busy", "Waiting for first update");
+  const days = (Date.now() - new Date(it.last_synced_at.replace(" ", "T") + "Z")) / 864e5;
+  if (days >= STALE_DAYS) return el("span", "badge bad", `⚠ Not updated in ${Math.floor(days)} days`);
+  return el("span", "badge ok", "✓ Connected");
+}
+
+async function loadItems() {
+  const { items, status, maintenance, people, plaid_ready, simplefin } = await api("/api/items");
+  fillAppleOwners(people);
+  renderSimplefin(simplefin || []);
+  const admin = !!(SESSION && SESSION.admin);
+  $("plaid-on").hidden = !plaid_ready;
+  $("plaid-off").hidden = !!plaid_ready;
+  $("plaid-sandbox").hidden = !(plaid_ready && "{{ENV}}" === "sandbox");
+  $("no-plaid-who").hidden = admin;
+  $("no-plaid-admin").hidden = !admin;
+  $("plaid-add-on").hidden = !plaid_ready;
+  $("plaid-add-off").hidden = !!plaid_ready;
+  $("plaid-add-admin").hidden = !!plaid_ready || !admin;
+  $("plaid-fold-sub").textContent = plaid_ready ? "Automatic, read-only, through Plaid" : "Not set up on this server";
+  ITEMS = items;
+  SYNCING = syncingIds(status);
+  renderMaintenance(maintenance || []);
+  showStatus(status);
+  renderItems();
+}
+
+function renderItems() {
+  const items = ITEMS;
+  if (!items.length) { $("items").replaceChildren(el("p", "meta", "No banks linked yet.")); return; }
+  $("items").replaceChildren(...items.map((it) => {
+    const row = el("div", "row");
+    const left = el("div");
+    const name = el("div", "name", it.institution_name);
+    const manual = it.item_id.startsWith("manual-");
+    if (manual) {
+      const feed = it.item_id.startsWith("manual-simplefin-") ? "SimpleFIN" : it.item_id.startsWith("manual-enablebanking-") ? "Enable Banking" : null;
+      name.append(el("span", "badge ok", feed || "Imported from files"));
+      left.append(name, el("div", "meta", feed ? `${it.accounts} account(s) · last synced ${it.last_synced_local || "never"}`
+        : `No live connection · last import ${it.last_synced_local || "never"}`));
+      row.append(left);
+      if (!feed) row.append(removeButton(it, "Remove",
+        `Remove ${it.institution_name} from {{APP_NAME}}? Its accounts and the transactions imported from files are deleted here. Your files aren't touched.`));
+      return row;
+    }
+    name.append(stateBadge(it));
+    const renew = it.consent_expires_at ? ` · approval renews by ${it.consent_expires_at.slice(0, 10)}` : "";
+    left.append(name, el("div", "meta", `${it.accounts} account(s) · last synced ${it.last_synced_local || "never"}${renew}`));
+    if (it.consent_expires_at && (new Date(it.consent_expires_at) - Date.now()) / 864e5 <= 14)
+      name.append(el("span", "badge bad", "⚠ Re-approve soon: use Repair"));
+    const repair = el("button", null, "Repair");
+    repair.title = "Log in again to fix this connection (keeps all history)";
+    repair.onclick = () => openLink(it.item_id, it.institution_name);
+    const buttons = el("div", "row-buttons");
+    buttons.append(repair, removeButton(it, "Disconnect",
+      `Disconnect ${it.institution_name}? {{APP_NAME}} tells Plaid to stop reaching it, and its accounts and transactions are deleted here. To bring it back later, connect it again.`));
+    row.append(left, buttons);
+    return row;
+  }));
+}
+
+// Owners can take a bank out of the household (Plaid is told first; a file import just goes).
+function removeButton(it, label, question) {
+  const b = el("button", null, label);
+  b.hidden = !(SESSION && SESSION.role === "owner");
+  b.addEventListener("click", async () => {
+    if (!confirm(question)) return;
+    b.disabled = true;
+    try { const r = await api("/api/items/remove", { item_id: it.item_id }); say(`${r.removed} is removed. The dashboard is updated.`, "ok"); await loadItems(); }
+    catch (e) { say("Couldn't remove it: " + e.message, "err"); b.disabled = false; }
+  });
+  return b;
+}
+
+function syncingIds(s) {
+  return s.running === "sync" ? (s.syncing || "all") : null;
+}
+
+function showStatus(s) {
+  const bits = [];
+  if (s.running) bits.push(s.running === "sync" ? "Syncing…" : "Writing the monthly review…");
+  else if (s.last_sync) bits.push(`Last sync ${s.last_sync}${s.last_sync_ok === false ? " (some banks failed)" : ""}`);
+  $("status").textContent = bits.join(" · ");
+  $("sync").disabled = !!s.running;
+  const syncing = syncingIds(s);
+  if (ITEMS && JSON.stringify(syncing) !== JSON.stringify(SYNCING)) { SYNCING = syncing; renderItems(); }
+}
+
+async function pollUntilIdle() {
+  for (let i = 0; i < 120; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const s = await api("/api/status");
+    showStatus(s);
+    if (!s.running) { await loadItems(); return s; }
+  }
+}
+
+$("sync").onclick = async () => {
+  try {
+    const r = await api("/api/sync", {});
+    say(r.started ? "Sync started. This usually takes under a minute." : "Something is already running.", "meta");
+    const s = await pollUntilIdle();
+    if (s) say(s.last_sync_ok ? "Sync finished. The dashboard is up to date." : "Sync finished, but some banks failed (see below).", s.last_sync_ok ? "ok" : "err");
+  } catch (e) { say("Couldn't start sync: " + e.message, "err"); }
+};
+
+// Bank sign-ins (Plaid Link, a European bank's own site) never run inside the dashboard's panel: Plaid's
+// window would be squeezed into the panel's box, and banks refuse to load inside another site's page. From
+// the panel, this page opens itself at the top of the tab, does the sign-in there, then goes back to the panel.
+const FRAMED = window.top !== window.self;
+let backToPanel = false;
+const toPanel = (text, cls) => {
+  if (text) try { sessionStorage.setItem("banksNotice", JSON.stringify([text, cls])); } catch (e) { /* storage blocked */ }
+  location.replace("/#banks");
+};
+try {
+  const n = JSON.parse(sessionStorage.getItem("banksNotice") || "null");
+  if (n) { sessionStorage.removeItem("banksNotice"); say(n[0], n[1]); }
+} catch (e) { /* storage blocked */ }
+
+// Plaid Link. For OAuth banks on phones, the bank sends you back to
+// /link/oauth-return; the same link token is reused to resume the session.
+function startLink(token, itemId, label, receivedRedirectUri) {
+  const handler = Plaid.create({
+    token,
+    receivedRedirectUri,
+    onSuccess: async (public_token, metadata) => {
+      let note;
+      try {
+        const res = await api("/api/exchange", { public_token, item_id: itemId || null,
+          institution: metadata.institution, link_session_id: metadata.link_session_id });
+        note = [res.repaired ? `${label} is fixed. Catching up on transactions now.`
+                             : `Linked ${res.institution} (${res.accounts} account(s)). Importing history in the background.`, "ok"];
+      } catch (e) { note = ["Couldn't finish linking: " + e.message, "err"]; }
+      localStorage.removeItem("plaidLink");
+      if (backToPanel) { toPanel(...note); return; }
+      say(...note);
+      pollUntilIdle();
+    },
+    onExit: (err) => {
+      localStorage.removeItem("plaidLink");
+      const note = err ? ["Stopped: " + (err.display_message || err.error_message || err.error_code), "err"] : [];
+      if (backToPanel) { toPanel(...note); return; }
+      if (err) say(...note);
+    },
+  });
+  handler.open();
+}
+
+async function openLink(itemId, label) {
+  if (FRAMED) {
+    try { sessionStorage.setItem("plaidStart", JSON.stringify({ itemId, label })); } catch (e) { /* storage blocked */ }
+    window.top.location.href = "/banks?connect=plaid";
+    return;
+  }
+  try {
+    const { link_token } = await api("/api/link_token", { item_id: itemId || null });
+    if (SESSION.oauthRedirect) {
+      try { localStorage.setItem("plaidLink", JSON.stringify({ link_token, itemId, label })); } catch (e) {}
+    }
+    startLink(link_token, itemId, label);
+  } catch (e) {
+    if (backToPanel) toPanel("Couldn't start Plaid: " + e.message, "err"); else say("Couldn't start Plaid: " + e.message, "err");
+  }
+}
+$("add").addEventListener("click", toAddAccounts);
+// Plaid's messages and the new bank show on Your accounts, so connecting starts there.
+$("plaid-connect").addEventListener("click", () => { history.replaceState(null, "", "/banks"); showView("accounts"); openLink(null, null); });
+
+if (location.pathname === "/link/oauth-return") {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("plaidLink") || "null"); } catch (e) {}
+  backToPanel = true;
+  if (saved) startLink(saved.link_token, saved.itemId, saved.label, window.location.href);
+  else say("The bank sent you back, but the linking session expired. Please start again.", "err");
+  history.replaceState(null, "", "/banks");
+}
+if (!FRAMED && new URLSearchParams(location.search).get("connect") === "plaid") {
+  let start = {};
+  try { start = JSON.parse(sessionStorage.getItem("plaidStart") || "{}") || {}; sessionStorage.removeItem("plaidStart"); } catch (e) { /* storage blocked */ }
+  history.replaceState(null, "", "/banks");
+  backToPanel = true;
+  openLink(start.itemId || null, start.label || null);
+}
+function renderMaintenance(list) {
+  $("maint-card").hidden = !list.length;
+  $("maint").replaceChildren(...list.map((m) => {
+    const row = el("div", "row");
+    const left = el("div");
+    const soon = m.days_left <= m.warn_days;
+    left.append(el("div", "name", m.what), el("div", "meta",
+      (m.days_left < 0 ? `Expired ${m.expires}` : `Expires ${m.expires} (${m.days_left} days)`) + (soon ? " · " + m.action : "")));
+    if (soon) left.firstChild.append(el("span", "badge bad", "⚠ Renew soon"));
+    row.append(left);
+    return row;
+  }));
+}
+
+// Apple Card statement import
+function fillAppleOwners(people) {
+  const sel = $("apple-owner"), keep = sel.value;
+  const opt = (value, label) => { const o = el("option", "", label); o.value = value; return o; };
+  sel.replaceChildren(...people.map((n) => opt(n, n)), opt("__other__", "Someone else…"));
+  if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  $("apple-owner-other").hidden = sel.value !== "__other__";
+}
+$("apple-file").onchange = () => { $("apple-import").disabled = !$("apple-file").files.length; $("apple-msg").replaceChildren(); };
+$("apple-owner").onchange = () => { $("apple-owner-other").hidden = $("apple-owner").value !== "__other__"; };
+const appleOwner = () => $("apple-owner").value === "__other__" ? $("apple-owner-other").value.trim() : $("apple-owner").value;
+$("apple-import").onclick = async () => {
+  const file = $("apple-file").files[0];
+  if (!file) return;
+  const show = (text, cls) => $("apple-msg").replaceChildren(el("p", cls, text));
+  if (file.size > 2_000_000) { show("That file is too large for a monthly statement.", "err"); return; }
+  $("apple-import").disabled = true;
+  try {
+    if (!appleOwner()) { show("Type whose card this is.", "err"); $("apple-import").disabled = false; return; }
+    const r = await api("/api/import/apple-card", { content: await file.text(), owner: appleOwner() });
+    show(`${r.card}: imported ${r.rows} transactions (${r.first_date} to ${r.last_date}): ${r.added} new, ${r.updated} already there. ` +
+         "The dashboard is updated.", "ok");
+    $("apple-file").value = "";
+    loadItems();
+  } catch (e) { show("Couldn't import: " + e.message, "err"); $("apple-import").disabled = false; }
+};
+
+// Enable Banking (EU/UK)
+let EB = null;
+const ebSay = (t, c) => $("eb-msg").replaceChildren(el("p", c, t));
+async function loadEb() {
+  EB = await api("/api/enablebanking");
+  $("eb-setup").hidden = !!EB.app_id;
+  $("eb-ready").hidden = !EB.app_id;
+  $("eb-redirect").textContent = EB.redirect_url;
+  $("eb-key").disabled = EB.has_key;
+  $("eb-cert-wrap").hidden = !EB.certificate;
+  $("eb-cert").value = EB.certificate || "";
+  const keep = $("eb-country").value;
+  $("eb-country").replaceChildren(...EB.countries.map((c) => { const o = el("option", "", c); o.value = c; return o; }));
+  if (keep) $("eb-country").value = keep;
+  $("eb-links").replaceChildren(...EB.links.map((l) => {
+    const row = el("div", "row"), left = el("div");
+    left.append(el("div", "name", l.bank), el("div", "meta",
+      `${l.accounts} account(s) · approved until ${l.valid_until} · last synced ${l.last_synced_local || "never"}`));
+    if (l.last_error) left.append(el("div", "meta err", l.last_error));
+    const btns = el("div", "actions");
+    const re = el("button", null, "Reconnect");
+    re.onclick = () => ebStart(l.bank, l.country, l.link_id);
+    const rm = el("button", null, "Disconnect");
+    rm.onclick = async () => {
+      if (!confirm(`Disconnect ${l.bank}? Transactions already imported stay, but no new ones will arrive.`)) return;
+      try { await api("/api/enablebanking/remove", { link_id: l.link_id }); await loadEb(); loadItems(); }
+      catch (e) { ebSay("Couldn't disconnect: " + e.message, "err"); }
+    };
+    btns.append(re, rm); row.append(left, btns);
+    return row;
+  }));
+}
+async function ebStart(bank, country, link_id) {
+  ebSay("Opening your bank…", "meta");
+  try { const r = await api("/api/enablebanking/start", { bank, country, link_id }); (FRAMED ? window.top : window).location.href = r.url; }
+  catch (e) { ebSay("Couldn't start: " + e.message, "err"); }
+}
+$("eb-key").onclick = async () => {
+  try { await api("/api/enablebanking/key", {}); await loadEb(); ebSay("Key created. Upload the certificate below at Enable Banking.", "ok"); }
+  catch (e) { ebSay("Couldn't create the key: " + e.message, "err"); }
+};
+$("eb-app").onclick = async () => {
+  try { await api("/api/enablebanking/app", { app_id: $("eb-appid").value }); await loadEb(); ebSay("Saved. Now pick your bank.", "ok"); }
+  catch (e) { ebSay("Couldn't save: " + e.message, "err"); }
+};
+$("eb-find").onclick = async () => {
+  $("eb-find").disabled = true;
+  try {
+    const r = await api("/api/enablebanking/banks?country=" + encodeURIComponent($("eb-country").value));
+    $("eb-bank").replaceChildren(...r.banks.map((b) => { const o = el("option", "", b.name); o.value = b.name; return o; }));
+    $("eb-bank").disabled = $("eb-go").disabled = !r.banks.length;
+    ebSay(r.banks.length ? `${r.banks.length} banks found.` : "No banks found for that country.", r.banks.length ? "meta" : "err");
+  } catch (e) { ebSay("Couldn't list banks: " + e.message, "err"); }
+  $("eb-find").disabled = false;
+};
+$("eb-go").onclick = () => ebStart($("eb-bank").value, $("eb-country").value, null);
+$("eb-finish").onclick = async () => {
+  $("eb-finish").disabled = true;
+  try {
+    const r = await api("/api/enablebanking/finish", { url: $("eb-paste").value });
+    $("eb-paste").value = "";
+    ebSay(r.warning ? `Connected ${r.bank}, but the first update didn't finish: ${r.warning}` : `Connected ${r.bank}: ${r.rows} transactions. The dashboard is updated.`, r.warning ? "err" : "ok");
+    await loadEb(); loadItems();
+  } catch (e) { ebSay("Couldn't finish: " + e.message, "err"); }
+  $("eb-finish").disabled = false;
+};
+{
+  const back = new URLSearchParams(location.search).get("eb");
+  // Back from the bank at the top of the tab: show the result inside the dashboard's panel instead.
+  if (back && !FRAMED) location.replace("/?eb=" + encodeURIComponent(back) + "#banks");
+  else if (back) {
+    history.replaceState(null, "", location.pathname);
+    const t = { ok: ["Bank connected. The dashboard is updated.", "ok"], partial: ["Bank connected, but the first update didn't finish. It will retry at the next sync.", "err"],
+      denied: ["The bank didn't approve access, or sent you back without a code.", "err"], error: ["Couldn't finish connecting. Start again, or paste the address from the page you landed on.", "err"] }[back];
+    if (t) { say(t[0], t[1]); ebSay(t[0], t[1]); }  // #msg is on the first view, where the panel opens
+  }
+}
+loadEb().catch((e) => ebSay("Couldn't load Enable Banking: " + e.message, "err"));
+
+// SimpleFIN connections
+function renderSimplefin(links) {
+  $("sf-links").replaceChildren(...links.map((l) => {
+    const row = el("div", "row");
+    const left = el("div");
+    left.append(el("div", "name", l.label), el("div", "meta", `Last synced ${l.last_synced_local || "never"}`));
+    if (l.last_error) left.append(el("div", "meta err", l.last_error));
+    const rm = el("button", null, "Disconnect");
+    rm.onclick = async () => {
+      if (!confirm(`Disconnect ${l.label}? Transactions already imported stay, but no new ones will arrive.`)) return;
+      try { await api("/api/simplefin/remove", { link_id: l.link_id }); loadItems(); }
+      catch (e) { $("sf-msg").replaceChildren(el("p", "err", "Couldn't disconnect: " + e.message)); }
+    };
+    row.append(left, rm);
+    return row;
+  }));
+}
+$("sf-go").onclick = async () => {
+  const token = $("sf-token").value.trim();
+  if (!token) { $("sf-msg").replaceChildren(el("p", "err", "Paste the Setup Token first.")); return; }
+  $("sf-go").disabled = true;
+  $("sf-msg").replaceChildren(el("p", "meta", "Connecting…"));
+  try {
+    const r = await api("/api/simplefin/connect", { token, label: $("sf-label").value });
+    $("sf-token").value = ""; $("sf-label").value = "";
+    $("sf-msg").replaceChildren(el("p", r.warning ? "err" : "ok", r.warning
+      ? `Connected, but the first update didn't finish: ${r.warning}`
+      : `Connected: ${r.accounts} account(s), ${r.rows} transactions. The dashboard is updated.`));
+    loadItems();
+  } catch (e) { $("sf-msg").replaceChildren(el("p", "err", "Couldn't connect: " + e.message)); }
+  $("sf-go").disabled = false;
+};
+
+// Import a CSV or OFX file: preview first, then save.
+let impText = "", impKind = "";
+const IMP_COLS = ["imp-date", "imp-desc", "imp-amount", "imp-debit", "imp-credit", "imp-cat"];
+function impFill(id, headers, value, optional) {
+  const sel = $(id);
+  const opt = (v, label) => { const o = el("option", "", label); o.value = v; return o; };
+  sel.replaceChildren(...(optional ? [opt("", "None")] : []), ...headers.map((h) => opt(h, h)));
+  sel.value = value && headers.includes(value) ? value : (optional ? "" : headers[0]);
+}
+function impLayout() {
+  const two = $("imp-layout").value === "two";
+  for (const id of ["imp-amount", "imp-sign"]) { $(id).hidden = two; $(id + "-l").hidden = two; }
+  for (const id of ["imp-debit", "imp-credit"]) { $(id).hidden = !two; $(id + "-l").hidden = !two; }
+}
+$("imp-layout").onchange = impLayout;
+function impMapping() {
+  const two = $("imp-layout").value === "two";
+  return { date: $("imp-date").value, description: $("imp-desc").value,
+    amount: two ? null : $("imp-amount").value, debit: two ? $("imp-debit").value : null, credit: two ? $("imp-credit").value : null,
+    category: $("imp-cat").value || null, merchant: null, spend_sign: $("imp-sign").value, date_format: null };
+}
+$("imp-file").onchange = async () => {
+  const file = $("imp-file").files[0];
+  $("imp-msg").replaceChildren(); $("imp-body").hidden = true;
+  if (!file) return;
+  const show = (t, c) => $("imp-msg").replaceChildren(el("p", c, t));
+  if (file.size > 5_000_000) { show("That file is too large (5 MB limit). Split it by year.", "err"); return; }
+  try {
+    impText = await file.text();
+    const r = await api("/api/import/preview", { content: impText });
+    impKind = r.kind;
+    $("imp-body").hidden = false;
+    $("imp-csv").hidden = r.kind !== "csv";
+    if (r.kind === "ofx") {
+      $("imp-found").textContent = "Found " + r.accounts.map((a) => `${a.name} (${a.rows} transactions, ${a.first_date} to ${a.last_date})`).join("; ") + ".";
+      return;
+    }
+    $("imp-found").textContent = `Found ${r.rows} rows.` + (r.profile ? ` Using your saved layout "${r.profile}".` : r.mapping ? " Check that the columns below are right." : " Choose which column is which.");
+    const m = r.mapping || {};
+    impFill("imp-date", r.headers, m.date); impFill("imp-desc", r.headers, m.description);
+    impFill("imp-amount", r.headers, m.amount); impFill("imp-debit", r.headers, m.debit); impFill("imp-credit", r.headers, m.credit);
+    impFill("imp-cat", r.headers, m.category, true);
+    $("imp-layout").value = m.debit || m.credit ? "two" : "one";
+    $("imp-sign").value = m.spend_sign || "negative";
+    // The balance after the newest row, from the file's own balance column; shown, so it can be corrected.
+    $("imp-balance").value = r.balance != null ? String(r.balance) : "";
+    if (r.balance != null) $("imp-found").textContent += " The current balance is taken from the file's balance column.";
+    impLayout();
+    const head = el("tr"); for (const h of r.headers) head.append(el("th", "", h));
+    const body = r.sample.map((row) => { const tr = el("tr"); for (const h of r.headers) tr.append(el("td", "", row[h])); return tr; });
+    $("imp-sample").replaceChildren(el("thead", "", ""), ...body);
+    $("imp-sample").firstChild.append(head);
+  } catch (e) { show("Couldn't read that file: " + e.message, "err"); }
+};
+$("imp-go").onclick = async () => {
+  const show = (t, c) => $("imp-msg").replaceChildren(el("p", c, t));
+  const body = { content: impText };
+  if (impKind === "csv") {
+    const [type, subtype] = $("imp-type").value.split("|");
+    Object.assign(body, { institution: $("imp-institution").value, account: $("imp-account").value, type, subtype,
+      mapping: impMapping(), balance: $("imp-balance").value.replace(/[$,\s]/g, ""), save_profile: $("imp-save").value });
+  }
+  $("imp-go").disabled = true;
+  try {
+    const r = await api("/api/import/commit", body);
+    show(r.results.map((x) => `${x.account}: ${x.rows} transactions (${x.first_date} to ${x.last_date}): ${x.added} new, ${x.updated} already there.`).join(" ")
+      + " The dashboard is updated.", "ok");
+    $("imp-file").value = ""; $("imp-body").hidden = true; impText = "";
+    loadItems();
+  } catch (e) { show("Couldn't import: " + e.message, "err"); }
+  $("imp-go").disabled = false;
+};
+for (const [btn, action, word] of [["demo-add", "seed", "added"], ["demo-clear", "clear", "removed"]]) {
+  $(btn).onclick = async () => {
+    $(btn).disabled = true;
+    try {
+      await api("/api/demo", { action });
+      // The dashboard around this page still shows what it loaded: open it afresh.
+      if (window.top !== window) { window.top.location.href = "/"; return; }
+      $("demo-msg").replaceChildren(el("p", "ok", `Demo data ${word}. The dashboard is updated.`)); loadItems();
+    }
+    catch (e) { $("demo-msg").replaceChildren(el("p", "err", "Couldn't do that: " + e.message)); }
+    $(btn).disabled = false;
+  };
+}
+
+loadItems().catch((e) => say("Couldn't load banks: " + e.message, "err"));
+
+// ---------- paired apps ----------
+async function loadApps() {
+  const { tokens, idle_days, max_days, pairing, server, signin } = await (await fetch("/api/tokens")).json();
+  $("apps-sub").textContent = `Open the {{APP_NAME}} app on your iPhone or Mac, enter this server's address, and sign in ` +
+    (signin === "sso" ? "with the single sign-on button." : "with your email, password and authenticator code, the same as on this page.");
+  const how = [el("p", "name", server)];
+  if (pairing) how.push(el("p", "meta", "Or skip typing a password on the phone: make a code or QR code here and enter or scan it in the app."));
+  $("apps-how").replaceChildren(...how);
+  $("apps-add").hidden = !pairing;
+  if (!pairing) $("apps-code").replaceChildren();
+  $("apps").replaceChildren(...(tokens.length ? tokens.map((x) => {
+    const row = el("div", "row"), left = el("div");
+    left.append(el("div", "name", x.label + (x.scope === "read" ? " · look only" : "")),
+      el("div", "meta", `${ago(x.last_used)} · added ${when(x.paired)}${x.ip ? " · " + x.ip : ""}`));
+    const b = el("button", null, "Remove");
+    b.onclick = async () => {
+      try { await api("/api/tokens/revoke", { id: x.id }); $("apps-msg").replaceChildren(el("p", "meta", `Removed ${x.label}. It is signed out now.`)); }
+      catch (e) { $("apps-msg").replaceChildren(el("p", "err", "Couldn't remove it: " + e.message)); }
+      loadApps();
+    };
+    row.append(left, b);
+    return row;
+  }) : [el("p", "meta", "No apps are signed in. An app is removed after " + idle_days + " days without use, or " + max_days + " days after signing in.")]));
+}
+
+// A QR code drawn as one SVG path (no innerHTML, so it works under Trusted Types): rows is a list of "0101..." strings.
+function qrSvg(rows) {
+  const ns = "http://www.w3.org/2000/svg", q = 4, n = rows.length;
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${n + 2 * q} ${n + 2 * q}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "QR code for the app. Scan it with the app's Scan button or the phone's camera.");
+  svg.classList.add("qr");
+  const bg = document.createElementNS(ns, "rect");
+  bg.setAttribute("width", n + 2 * q); bg.setAttribute("height", n + 2 * q); bg.setAttribute("fill", "#fff");
+  const path = document.createElementNS(ns, "path");
+  let d = "";
+  rows.forEach((row, y) => { for (let x = 0; x < n; x++) if (row[x] === "1") d += `M${x + q} ${y + q}h1v1h-1z`; });
+  path.setAttribute("d", d); path.setAttribute("fill", "#000");
+  svg.append(bg, path);
+  return svg;
+}
+let codeTimer = null;
+$("apps-make").onclick = async () => {
+  clearInterval(codeTimer);
+  try {
+    const r = await api("/api/devices/pair", {});
+    const left = el("p", "meta"), code = el("p", "big", r.code);
+    code.id = "apps-code-text";
+    const open = el("a", null, "Open in the app on this device");
+    open.href = r.link;
+    const box = el("div", "qrbox");
+    box.append(qrSvg(r.qr));
+    $("apps-code").replaceChildren(box, code,
+      el("p", "meta", `In the app, choose “Use a pairing code” and scan this or type the code. Server: ${r.server}`), left, open);
+    const end = Date.now() + r.expires_in * 1000;
+    const tick = () => {
+      const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+      left.textContent = s ? `Works once. Expires in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}.` : "This code has expired. Make a new one.";
+      if (!s) { clearInterval(codeTimer); box.replaceChildren(); code.textContent = "Expired"; }
+    };
+    tick(); codeTimer = setInterval(tick, 1000);
+  } catch (e) { $("apps-code").replaceChildren(el("p", "err", "Couldn't make a code: " + e.message)); }
+};
+
+// ---------- signed-in devices ----------
+const when = (secs) => new Date(secs * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const ago = (secs) => {
+  const m = Math.round((Date.now() / 1000 - secs) / 60);
+  return m < 2 ? "active now" : m < 60 ? `active ${m} min ago` : m < 1440 ? `active ${Math.round(m / 60)} h ago` : `active ${when(secs)}`;
+};
+async function endSession(id) {
+  try { const { ended } = await api("/api/sessions/end", { id }); $("sessions-msg").replaceChildren(el("p", "meta", `Signed out ${ended} device${ended === 1 ? "" : "s"}.`)); }
+  catch (e) { $("sessions-msg").replaceChildren(el("p", "err", "Couldn't sign out: " + e.message)); }
+  loadSessions();
+}
+async function loadSessions() {
+  const { sessions, idle_hours, max_days } = await api("/api/sessions");
+  $("sessions-sub").textContent = `Where you're signed in. A device is signed out after ${idle_hours} hours without use, ` +
+    `or ${max_days} days after signing in. Sign out any you don't recognize.`;
+  $("sessions").replaceChildren(...sessions.map((x) => {
+    const row = el("div", "row"), left = el("div");
+    left.append(el("div", "name", x.device + (x.current ? " (this device)" : "")),
+      el("div", "meta", `${ago(x.last_active)} · signed in ${when(x.signed_in)}${x.ip ? " · " + x.ip : ""}`));
+    row.append(left);
+    if (!x.current) { const b = el("button", null, "Sign out"); b.onclick = () => endSession(x.id); row.append(b); }
+    return row;
+  }));
+  $("sessions-others").hidden = sessions.filter((x) => !x.current).length === 0;
+}
+$("sessions-others").onclick = () => endSession("others");
+
+// ---------- security activity ----------
+const EVENT_LABELS = {
+  sign_in: "Signed in", sign_out: "Signed out", sign_in_refused: "Sign-in refused (not in an allowed group)",
+  devices_signed_out: "Signed out other devices", signed_out_everyone: "Everyone signed out (from the server)",
+  data_changed: "Changed", account_created: "Account created", account_reset: "Account reset", account_removed: "Account removed",
+  invite_created: "Invitation made", sign_in_failed: "Sign-in failed", account_locked: "Account locked after wrong tries",
+  pairing_code_made: "Pairing code made", app_paired: "App paired", app_removed: "App removed", app_signed_out: "App signed out",
+  pairing_failed: "Pairing failed (wrong, used or expired code)", key_rotated: "Bank-token key rotated", bank_linked: "Bank linked", bank_repaired: "Bank repaired", bank_removed: "Bank removed", left_household: "Left the household",
+};
+async function loadSecurity() {
+  const { events } = await api("/api/security-events");
+  $("security").replaceChildren(...(events.length ? events.map((e) => {
+    const row = el("div", "row"), left = el("div");
+    const who = (e.email || "").split("@")[0];
+    left.append(el("div", "name" + (e.kind === "sign_in_refused" || e.kind === "bank_removed" ? " err" : ""),
+                   (EVENT_LABELS[e.kind] || e.kind) + (e.detail && (e.kind.startsWith("bank") || e.kind === "data_changed") ? ": " + e.detail : "")),
+      el("div", "meta", [when(e.at), who, e.device, e.ip, e.kind.startsWith("bank") || e.kind === "data_changed" ? "" : e.detail].filter(Boolean).join(" · ")));
+    row.append(left);
+    return row;
+  }) : [el("p", "meta", "Nothing yet. Sign-ins and bank changes will show up here.")]));
+}
+loadSessions().catch((e) => $("sessions").replaceChildren(el("p", "err", "Couldn't load devices: " + e.message)));
+loadApps().catch((e) => $("apps").replaceChildren(el("p", "err", "Couldn't load apps: " + e.message)));
+loadSecurity().catch((e) => $("security").replaceChildren(el("p", "err", "Couldn't load security activity: " + e.message)));
+</script>
+<script>
+// Register the service worker. Under Trusted Types the URL must come from a policy,
+// and this one only ever returns "/sw.js".
+if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {  // https, or this computer while trying it out
+  const sw = window.trustedTypes
+    ? trustedTypes.createPolicy("rexbank-sw", { createScriptURL: (u) => { if (u !== "/sw.js") throw new TypeError("blocked"); return u; } }).createScriptURL("/sw.js")
+    : "/sw.js";
+  navigator.serviceWorker.register(sw).catch(() => {});
+}
+</script>
+</body>
+</html>

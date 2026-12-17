@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+h2 { font-size: 22px; margin: 0 0 8px; scroll-margin-top: 80px; }
+p, li { color: var(--text-primary); }
+.lead { font-size: 16px; line-height: 1.6; color: var(--text-secondary); margin: 0; max-width: 78ch; }
+main.wide { max-width: 1100px; }
+/* Contents on the left; the introduction and the sections share the right-hand column, so they line up. */
+.helpgrid { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px 36px; align-items: start; }
+.helpgrid > .lead { grid-column: 2; grid-row: 1; }
+.helpgrid > .toc-side { grid-column: 1; grid-row: 1 / span 2; }
+.helpgrid > .helpbody { grid-column: 2; grid-row: 2; }
+/* Inside the dashboard's panel the dashboard scrolls, not this page, so the script below keeps the contents in view. */
+.embedded .toc-side { position: relative; top: 0; max-height: none; will-change: transform; }
+.toc-side { position: sticky; top: 84px; max-height: calc(100vh - 110px); overflow: auto; }
+.toc-side h2 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin: 2px 0 8px; }
+.toc { list-style: none; padding: 0; margin: 0; }
+.toc a { display: block; padding: 6px 10px; margin: 0 -10px; border-radius: 10px; color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 500; }
+.toc a:hover { background: var(--hover-wash); color: var(--text-primary); }
+.tip { background: var(--accent-soft); border-radius: 14px; padding: 12px 16px; margin: 14px 0; }
+.warn { background: var(--warning-soft); border-radius: 14px; padding: 12px 16px; margin: 14px 0; }
+.tip b:first-child, .warn b:first-child { margin-right: 4px; }
+ol, ul { padding-left: 22px; }
+li { margin: 4px 0; }
+kbd, .ui { font: inherit; font-size: 13px; font-weight: 550; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 1px 8px; white-space: nowrap; }
+dl { margin: 8px 0; }
+dt { font-weight: 600; margin-top: 10px; }
+dd { margin: 2px 0 0 0; color: var(--text-secondary); }
+details { border-top: 1px solid var(--grid); padding: 12px 0; }
+details:first-of-type { border-top: 0; }
+summary { cursor: pointer; font-weight: 600; }
+details > div { margin-top: 6px; color: var(--text-secondary); }
+details > div p, details > div li { color: var(--text-secondary); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+td { padding: 8px 8px 8px 0; border-top: 1px solid var(--grid); vertical-align: top; }
+td:first-child { font-weight: 600; white-space: nowrap; padding-right: 14px; }
+.top { font-size: 13px; float: right; }
+.st-1 { text-align:center !important; }
+@media (max-width: 860px) {
+  .helpgrid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .helpgrid > .lead, .helpgrid > .toc-side, .helpgrid > .helpbody { grid-column: 1; grid-row: auto; }
+  .toc-side, .embedded .toc-side { position: static; max-height: none; transform: none !important; }
+  .toc { columns: 2 160px; } .toc a { margin: 0; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</a>
+  <nav aria-label="Main"><a href="/">Back to the dashboard</a></nav>
+</div></header>
+<main id="main" class="wide" tabindex="-1">
+  <div class="pagetitle"><h1>Help</h1></div>
+
+
+
+  <div class="helpgrid">
+  <p class="lead">{{APP_NAME}} shows all of your accounts in one place: where the money goes, what's coming up, how your goals are doing, and an assistant you can ask questions. It can only <b>look</b> at the accounts. It can't move money, pay bills or change anything at the banks.</p>
+  <aside class="toc-side" aria-label="Contents"><h2>Contents</h2><ul class="toc">
+      <li><a href="#start">The basics</a></li>
+      <li><a href="#tabs">What each tab is for</a></li>
+      <li><a href="#find">Finding a transaction</a></li>
+      <li><a href="#fix">Fixing a name or category</a></li>
+      <li><a href="#split">Splitting a purchase</a></li>
+      <li><a href="#tidy">Cleaning up “Other”</a></li>
+      <li><a href="#budgets">Budgets</a></li>
+      <li><a href="#goals">Goals</a></li>
+      <li><a href="#ask">Asking questions</a></li>
+      <li><a href="#ai">AI, and the app without it</a></li>
+      <li><a href="#setup">First-time setup</a></li>
+      <li><a href="#eb">European and UK banks</a></li>
+      <li><a href="#kakeibo">Month plan (Kakeibo)</a></li>
+      <li><a href="#score">Money score</a></li>
+      <li><a href="#plan">Savings plan</a></li>
+      <li><a href="#retirement">Retirement</a></li>
+      <li><a href="#checkup">Quarterly check-up</a></li>
+      <li><a href="#reminders">Reminders and alerts</a></li>
+      <li><a href="#household">Household profile</a></li>
+      <li><a href="#people">Signing in and people</a></li>
+      <li><a href="#households">Households on one server</a></li>
+      <li><a href="#app">Install as an app and offline use</a></li>
+      <li><a href="#apps">The phone and Mac apps</a></li>
+      <li><a href="#simplefin">Connecting with SimpleFIN</a></li>
+      <li><a href="#files">Adding accounts from a file</a></li>
+      <li><a href="#apple">Apple Card statements</a></li>
+      <li><a href="#banks">When a bank needs attention</a></li>
+      <li><a href="#taxes">Taxes and downloads</a></li>
+      <li><a href="#alerts">Phone alerts</a></li>
+      <li><a href="#words">What the labels mean</a></li>
+      <li><a href="#faq">Something looks wrong</a></li>
+      <li><a href="#privacy">Privacy and safety</a></li>
+      <li><a href="#admin">For whoever runs the app</a></li>
+    </ul></aside>
+  <div class="helpbody">
+
+
+  <section class="card" id="start">
+    <a class="top" href="#">Back to top</a>
+    <h2>The basics</h2>
+    <ul>
+      <li><b>Signing in:</b> go to <a href="{{PUBLIC_URL}}">{{PUBLIC_URL}}</a> and sign in. Everyone who can sign in sees everything.</li>
+      <li><b>When it updates:</b> the banks are checked automatically every morning at 7:00. To update right now, press <span class="ui">Sync now</span> at the top of the dashboard; it takes a minute or two, then the page reloads.</li>
+      <li><b>“Pending”</b> means the bank hasn't finished the charge yet. Pending amounts can still change, so they're left out of most totals until they post.</li>
+      <li><b>Changes are shared.</b> If you rename something, set a budget or add a goal, the other person sees it too.</li>
+      <li><b>Your name, top right:</b> click it for Banks, Reminders and alerts, Household, Settings, Help, the offline copy and Sign out.</li>
+      <li><b>The menu</b> is grouped by what you're doing: <b>Plan</b> (Month plan, Goals, Check-up), <b>Track</b> (Spending, Transactions, Cash flow, Debt &amp; accounts) and <b>Understand</b> (Overview, Advisor, Ask, Taxes). Today, at the top, gathers what matters from all of them, with your money routine.</li>
+      <li><b>On a phone:</b> it works in Safari. To make it feel like an app, tap Share, then <span class="ui">Add to Home Screen</span>.</li>
+    </ul>
+    <p class="tip"><b>Tip:</b> the filters at the top (date range, account, and who spent it) change what the Overview, Spending and Transactions tabs show. If numbers look small, check you're not filtered to one card or one person.</p>
+    <p><b>Who spent it:</b> a charge counts as one person's when it was made on their own card (Amex and Apple Card report whose card it was), or when its account is set to that person. Everything else, like joint bank accounts and loans, is <span class="ui">Shared</span>. Set who uses each account in the <span class="ui">Used by</span> column on the Debt &amp; accounts tab; a change applies to all past transactions too.</p>
+  </section>
+
+  <section class="card" id="tabs">
+    <a class="top" href="#">Back to top</a>
+    <h2>What each tab is for</h2>
+    <p>Pages with a lot on them (Overview, Month plan, Goals, Check-up, Spending, Transactions, Cash flow, Debt &amp; accounts, and Banks, Reminders, Household and Settings) are split into views. Pick one from the row of buttons under the page title, for example Transactions, Tidy up, or Rules and categories. Banks, Reminders and alerts, Household, People, Settings and Help open in the same main area from the links under your name. Settings has three views: Display (currency, time zone, light or dark), AI, and Your account. Who is in the household is on the Household page; the low-balance warning is on the Reminders and alerts page.</p>
+    <table>
+      <tr><td>Today</td><td>Where the app opens. A greeting, your money score, what you have spent so far this month compared with the same day last month, and the lowest your checking is forecast to go. Below that: what needs your attention (urgent advice, overdue cards, payments due within a week), the bills and paychecks expected in the next 7 days, and how category limits and your savings plan stand. Then <b>your money routine</b>: the weekly reflection, the month's plan and review, and the quarterly check-up, each with what is due. Nothing here changes your data; each box links to the tab with the detail.</td></tr>
+      <tr><td>Overview</td><td>The big picture for the chosen months, then two views: Money score, and Income and spending month by month.</td></tr>
+      <tr><td>Ask</td><td>Type a question in plain English and get an answer from our real numbers. See <a href="#ask">Asking questions</a>.</td></tr>
+      <tr><td>Advisor</td><td>Two views. <b>Tips</b>: the one list of tips the app has found, most urgent first (Today shows the urgent ones), worked out without AI. <b>Monthly review</b>: the written review, refreshed on the 2nd of each month when AI is on.</td></tr>
+      <tr><td>Month plan</td><td>The month's one plan, done the Kakeibo way: the plan, yearly bills, where the money went, category limits, the weekly and monthly reflection, and which bucket each category belongs to. See <a href="#kakeibo">Month plan</a>.</td></tr>
+      <tr><td>Goals</td><td>Savings targets, debts we're paying off, and monthly payments we've committed to, with progress and a projected finish date. Each is the household's or one person's own. The Savings plan view suggests how much to set aside for each.</td></tr>
+      <tr><td>Check-up</td><td>A report for each quarter: summary, adjustments worth making, plan vs. actual, what you wrote in your reflections and what the monthly reviews recommended, and a checklist. See <a href="#checkup">Quarterly check-up</a>.</td></tr>
+      <tr><td>Spending</td><td>Views for categories and top merchants, trends over time, recurring charges (subscriptions and bills), and what the household has spent on AI this month.</td></tr>
+      <tr><td>Cash flow</td><td>Two views of the main checking account. <span class="ui">Forecast</span> projects the balance for the next five weeks from paychecks, bills and card payments, labeling the lowest point and where it ends. <span class="ui">Money in and out</span> shows the balance history and where money came from and went.</td></tr>
+      <tr><td>Debt &amp; accounts</td><td>Three views: net worth over time, loans and payoff dates, and every linked account with its balance.</td></tr>
+      <tr><td>Transactions</td><td>Every transaction, with search and filters. This is where you rename, recategorize and split; the Tidy up and Rules and categories views clean up categories.</td></tr>
+      <tr><td>Taxes</td><td>A yearly summary for tax time (income, medical, donations, mortgage and more), with downloads.</td></tr>
+    </table>
+    <p class="muted">The number next to a tab name (like “Advisor 1”) means it has something that needs attention.</p>
+  </section>
+
+  <section class="card" id="find">
+    <a class="top" href="#">Back to top</a>
+    <h2>Finding a transaction</h2>
+    <ol>
+      <li>Open the <b>Transactions</b> tab.</li>
+      <li>Type part of the name in <span class="ui">Search description</span>, for example “costco” or “amex”.</li>
+      <li>Narrow it down with a category, or a <span class="ui">Min</span> / <span class="ui">Max</span> amount.</li>
+      <li>Check the date range at the top. The default is the last 12 months; choose <span class="ui">All</span> for older things.</li>
+    </ol>
+    <p class="warn"><b>Can't find it?</b> Payments to our own cards and transfers between our own accounts are hidden by default, because they aren't spending. Tick <span class="ui">Include transfers between my accounts</span>. When a search matches hidden ones, the page also says so and offers a <span class="ui">Show them</span> link.</p>
+    <p>On a computer, hover over a description to see the bank's original wording. Renamed items also show “Original: …” under the name.</p>
+  </section>
+
+  <section class="card" id="fix">
+    <a class="top" href="#">Back to top</a>
+    <h2>Fixing a name or category</h2>
+    <p>Banks often use odd names (“SQ *BLUE MOON 0042”) or the wrong category. To fix one:</p>
+    <ol>
+      <li>On the Transactions tab, click <span class="ui">Rename</span> next to the name, or <span class="ui">change</span> next to the category.</li>
+      <li>Type a friendlier name, pick a category, or both.</li>
+      <li>Choose whether it applies to <b>every</b> transaction from that merchant (past and future) or <b>only this one</b>.</li>
+      <li>Click <span class="ui">Save</span>.</li>
+    </ol>
+    <p>The bank's original name is always kept, so you can still match things to a statement. To undo, open it again and click <span class="ui">Restore original</span>.</p>
+    <h3>Lots at once</h3>
+    <p>Tick the boxes next to several transactions (or the box at the top of the list to select everything matching your search and filters). A bar appears where you can set a category and name for all of them, or restore them.</p>
+    <h3>Your own categories</h3>
+    <p>In the category list, choose <span class="ui">＋ New category…</span> to add one, like “Kids' activities” or “Subscriptions”. Your categories are listed in the <b>Rules and categories</b> view of the Transactions tab and can be removed once nothing uses them.</p>
+  </section>
+
+  <section class="card" id="split">
+    <a class="top" href="#">Back to top</a>
+    <h2>Splitting a purchase</h2>
+    <p>For a trip like Costco or Target that was part groceries, part household:</p>
+    <ol>
+      <li>Click <span class="ui">split</span> next to its category, or open the transaction to rename it and click <span class="ui">Split…</span>. In the iPhone and Mac apps, tap the transaction and pick <span class="ui">Split…</span>.</li>
+      <li>Pick a category and amount for each part. Add a note if it helps (“paper towels”). With two parts, typing one amount fills in the other.</li>
+      <li>When the line under the parts says it adds up, click <span class="ui">Save split</span>.</li>
+    </ol>
+    <p>Each part then counts in its own category everywhere. In the transaction list the purchase stays on one line with its full amount, and the category reads, for example, <span class="ui">2 categories</span>: hover over it (or tap it on a phone) to see each part. When you filter the list by a category, you see just the part in that category, with its own amount. To change or undo it, click <span class="ui">edit split</span>. Pending charges can't be split until they post.</p>
+  </section>
+
+  <section class="card" id="tidy">
+    <a class="top" href="#">Back to top</a>
+    <h2>Cleaning up “Other”</h2>
+    <p>Some purchases arrive with no useful category (Apple Card statements especially). The <b>Tidy up</b> view of the Transactions tab lists them by merchant with a suggested category:</p>
+    <ul>
+      <li>Hover over (or tap) “12 transactions” to see exactly which purchases they are.</li>
+      <li>Suggestions based on how we categorized the same store on other cards are ticked for you.</li>
+      <li><span class="ui">Suggest the other … with</span> (followed by the AI's name) asks the AI to guess the rest from the store names alone (usually a few cents or less). Guesses it isn't sure about are left unticked.</li>
+      <li>Fix anything that's wrong, then click <span class="ui">Apply</span>. Future purchases from those stores will land in the right place automatically.</li>
+    </ul>
+    <h3>Splitting a broad category</h3>
+    <p>Below the list, you can split a broad category into finer ones, like <b>Food &amp; drink</b> into <b>Groceries</b> and <b>Dining out</b>. Hover over each amount to see which stores would go where. Click <span class="ui">Split</span> to do it, or <span class="ui">Undo split</span> to put it back. Budgets and your own category choices move along with it.</p>
+  </section>
+
+  <section class="card" id="budgets">
+    <a class="top" href="#">Back to top</a>
+    <h2>Budgets (category limits)</h2>
+    <p>Your month has one plan: the Kakeibo plan (what comes in, what you save first, and what each of the four buckets gets). A budget is a limit for one category inside it, for when a bucket isn't detailed enough, for example Dining out inside Wants. They are in the <b>Category limits</b> view of the <b>Kakeibo</b> tab (on the copy of the dashboard saved for offline use, in the <b>Spending</b> tab), and the This month view shows each bucket's limits next to it, with a note if a bucket's limits add up to more than the plan gives it.</p>
+    <ol>
+      <li>Under the budget list, choose a category in <span class="ui">Add a budget for…</span>. The amount fills in with what we usually spend in a month.</li>
+      <li>Change the amount if you like, then click <span class="ui">Add budget</span>.</li>
+    </ol>
+    <p>Each bar shows how much of the budget is used. The thin line marks how far through the month we are, so a bar past the line means we're spending faster than the month is going. Bars turn amber when getting close and red when over. Use <span class="ui">Edit</span> to change or remove one.</p>
+    <p class="muted">Budgets count everything in that category on every card, for both of us, including pending charges, minus refunds.</p>
+  </section>
+
+  <section class="card" id="goals">
+    <a class="top" href="#">Back to top</a>
+    <h2>Goals</h2>
+    <p>On the <b>Goals</b> tab, click <span class="ui">＋ Add a goal</span> and pick a kind:</p>
+    <dl>
+      <dt>Save up</dt><dd>Pick the accounts that hold the money and a target: a dollar amount, or a number of months of our essential bills (good for an emergency fund, because the target adjusts as our bills change). Once there's enough history, the form also suggests an emergency-fund amount from our own data: what our toughest recent month needed, counting how far income fell below usual plus how far spending rose above usual, next to about six weeks of take-home pay, which research on millions of households (the JPMorgan Chase Institute) found covers a month when income dips and spending jumps together. A steady household's own figure can be small, so both are shown; <span class="ui">Use</span> fills one in. It's a starting point, not a rule.</dd>
+      <dt>Pay off</dt><dd>Pick one or more debts (a card or a loan). Progress is measured from the balance on the day the goal was added.</dd>
+      <dt>Monthly payment</dt><dd>“Pay at least this much to this payee every month”, like putting extra toward a loan. Optionally set the month it starts.</dd>
+    </dl>
+    <p>Each goal shows progress, how fast it's moving, and when it should be done at that pace. Add a target date to see how much per month it needs. You'll get a phone alert when a goal is reached, or if a monthly payment comes up short.</p>
+  </section>
+
+  <section class="card" id="ask">
+    <a class="top" href="#">Back to top</a>
+    <h2>Asking questions</h2>
+    <p>The <b>Ask</b> tab is like texting a financial assistant who can see our accounts. Try things like:</p>
+    <ul>
+      <li>“How much did we spend at restaurants last month?”</li>
+      <li>“Why was September more expensive than August?”</li>
+      <li>“What subscriptions do we have?”</li>
+      <li>“Should we put extra money toward the car loan or savings?”</li>
+    </ul>
+    <p>It answers from our real numbers and shows which lookups it used. Conversations are saved; pick an old one from the list at the top to continue it. It knows who's asking.</p>
+    <p><b>Cost:</b> each answer costs a few cents, shown under the answer. Quick questions use a cheaper model; advice and big decisions use the most capable one automatically. Tick <span class="ui">Deep analysis</span> to use the most capable model for one question. There's a monthly budget (shown at the top of the tab): past 80% it sticks to the cheaper model, and at 100% it pauses until the 1st.</p>
+    <p class="tip"><b>Tip:</b> if you accept or turn down a suggestion, say so (“we're keeping YouTube Premium”). It will offer to note it, with a <span class="ui">Log it</span> button under the answer; nothing is saved until you click it, and then it won't keep suggesting it.</p>
+  </section>
+
+  <section class="card" id="setup">
+    <a class="top" href="#">Back to top</a>
+    <h2>First-time setup</h2>
+    <p>The first time you sign in to a new install, a short setup asks four things: who is in the household, which currency and number format to use (and your time zone, which sets when the daily update and alerts happen), your first month plan (what comes in and what to save first; you can skip it) and how to add your accounts. Nothing is permanent: change the people on the Household page, the rest in Settings, and the plan on the Month plan tab.</p>
+    <p>If you have no accounts to add yet, choose <b>demo data</b> to look around with a made-up household, and remove it from the Banks page when you're ready for your own.</p>
+  </section>
+
+  <section class="card" id="ai">
+    <a class="top" href="#">Back to top</a>
+    <h2>AI, and the app without it</h2>
+    <p>Three things use AI: the Ask tab, the category suggestions under Tidy up categories, and the written review each month on the Advisor tab. To do that it reads your transactions, through the AI service the person who runs the server chose: Claude, ChatGPT, Gemini, another service, or a model running on their own computer, where nothing leaves their network. Settings, under <b>AI</b>, says which one.</p>
+    <p>AI is off until the person who runs the server turns it on (see "For whoever runs the app" below), and they can offer it to only some households. An owner can switch it off for their household in Settings, under <b>AI</b>, which also shows which parts are ready. With AI off or not set up, those parts are hidden and nobody is told a review failed.</p>
+    <p>Everything else works without AI: your accounts and spending, the month plan and its category limits, goals and the savings plan, net worth, the money score, the tips on the Advisor tab (they're rules, not AI), the quarterly check-up and reminders.</p>
+  </section>
+
+  <section class="card" id="kakeibo">
+    <h2>Month plan (Kakeibo)</h2>
+    <p>The <b>Month plan</b> tab follows Kakeibo, a Japanese habit of keeping a household ledger by hand. It does the arithmetic and leaves the thinking to you.</p>
+    <ol>
+      <li><b>Plan the month.</b> Enter what will come in and how much you will save first. What remains is what you can spend. "Fill in a suggestion" starts from your last three full months, and you can change every number.</li>
+      <li><b>When pay goes up.</b> Under the plan, choose how much of a future raise to save (a quarter, half, three quarters or all of it). Deciding before the raise arrives is easier than after it has turned into everyday spending. When two paychecks in a row from the same payer come in higher than before (one big check, like a bonus, doesn't count), the plan shows the raise and a button to add your share to Save first, and you get a reminder. Click <span class="ui">Not now</span> to skip one.</li>
+      <li><b>Yearly bills.</b> Bills that don't come every month (insurance, registrations, memberships, property tax) are easy to forget until they arrive. The Yearly bills view lists the ones found in your accounts and lets you add your own with how often they come and when they're next due. Each gets a monthly share (a yearly bill of 600 is 50 a month), and the shares together are the plan's <span class="ui">Yearly bills</span> line, taken off what you can spend. The month a bill is paid, it comes out of that line instead of a bucket, so it doesn't make the month look overspent. Click <span class="ui">Not a bill</span> to leave a found charge out. The same view shows your one-off costs from the last 12 months (the Extra bucket) as one total, because each feels unusual but together they're a regular part of the year.</li>
+      <li><b>Four buckets.</b> Everyday spending is sorted into Needs (what you must pay for), Wants (what you could do without), Culture (books, music, films, learning) and Extra (the unexpected). Set a target for each bucket and watch the bars through the month. Open "Which bucket does each category belong to?" to move a category if the default doesn't fit your household.</li>
+      <li><b>Look back.</b> Each week, and at the end of the month, the page fills in how much came in, how much you wanted to save, and how much you spent. You write the last answer: how can I improve? Your words are saved with the numbers you were looking at.</li>
+    </ol>
+    <p>Your words count: the monthly review quotes your intention and reflections and says how the numbers bear them out, and the quarterly check-up gathers them for the quarter. The Ask tab can read them too.</p>
+    <p>This is the one plan for the month. Category limits add detail inside the buckets, and the savings plan (Goals tab) shares the “Save first” amount between your goals.</p>
+    <p>Card payments to cards that aren't linked here, and money friends paid you back, are left out of Kakeibo spending, as they are in budgets.</p>
+  </section>
+
+  <section class="card" id="score">
+    <h2>Money score</h2>
+    <p>The Overview tab shows one number from 0 to 100. It is the weighted average of up to five parts, and you can open each one to see the figures behind it: <b>Saving</b> (share of income left after spending; 20% or more is full marks), <b>Safety net</b> (months of essential costs your savings cover; six or more is full marks. It also shows the cushion your toughest recent month needed: how far income fell below normal plus how far spending rose above normal, which the Advisor compares with what you hold in checking and savings), <b>Debt load</b> (debt payments as a share of income; 10% or less is full marks, 40% or more is zero), <b>Budgets</b> (how many of this month's budgets are on track) and <b>Cash buffer</b> (the lowest checking balance forecast against the buffer you set).</p>
+    <p>A part the app can't measure yet, for example budgets when you haven't set any, is left out and the others share its weight. The score ignores investments and anything the app can't see, so treat it as a conversation starter. Each month's score is kept so you can watch the trend.</p>
+  </section>
+
+  <section class="card" id="plan">
+    <h2>Savings plan</h2>
+    <p>The <b>Savings plan</b> view of the Goals tab answers "how much should we set aside each month, and for what?". Goals with a target date are funded first, earliest date first, each with the amount it needs to arrive on time. Whatever is left is shared among the goals with no date, in proportion to what each still needs. If the amount isn't enough, the plan says how far short it is and when each goal would really finish.</p>
+    <p>It starts from the saving amount in this month's Kakeibo plan, or if there isn't one, from what was left over on average in the last three months. Type another amount and press "Try it" to see the effect, then "Use in this month's plan" to make it the month's “Save first” amount. It's an estimate: it ignores interest and assumes the same amount every month.</p>
+    <p><b>One goal at a time.</b> Tick this to put the whole amount toward one goal until it's reached, then the next: goals with a date first, earliest first, then the others. Each goal shows when it starts and when it would be reached, counting the goals ahead of it, and a goal that would miss its date says so. People tend to save more with one goal in front of them than with several, and Today shows the goal you're saving for.</p>
+    <p><b>Paying off loans.</b> With two or more loans on the Household page, the Advisor names the one with the highest rate to pay off first (the cheapest order) and, beside it, what paying the smallest balance first would mean instead: how much sooner the first loan is gone, and how much more interest it costs. Paying off whole debts one by one helps some people stick with it, so the choice is yours.</p>
+  </section>
+
+  <section class="card" id="retirement">
+    <h2>Retirement</h2>
+    <p>The <b>Retirement</b> view of the Goals tab shows where your retirement savings could be when each person retires, in today's money. To see it, add each person's year of birth and the age they'd like to retire on the Household page, along with pay before tax, the percent of pay they put toward retirement, and the employer match in plain words (for example “50% of the first 6%”, “100% up to 4%” or “none”). Retirement accounts you've linked (401(k), IRA, pension and the like) are counted automatically; add savings in accounts that aren't linked under “Retirement savings not linked here”.</p>
+    <p>It grows today's savings and each year's contributions at three rates after inflation, 2%, 4% and 6% a year. These are assumptions for a cautious, a middle and a hopeful case, not a forecast. Pay is assumed to keep up with inflation. Each case also shows a yearly income using the 4% rule of thumb: taking 4% of the savings in the first year, then the same amount raised with inflation, lasted at least 30 years in every past US period studied (Bengen, 1994). Government pensions such as Social Security, pensions paid as income, your home and other investment accounts are left out. Type an amount under “Save this much more a month” to see what saving more would do.</p>
+  </section>
+
+  <section class="card" id="checkup">
+    <h2>Quarterly check-up</h2>
+    <p>Every three months, on the 3rd of January, April, July and October, the app writes a check-up for the quarter that just ended and sends you a notification (it never puts amounts in the notification). You can also build one yourself on the Check-up tab, for any quarter including the one in progress.</p>
+    <p>It covers how money flowed compared with the quarter before, whether your month plans and category limits held month by month, what you wrote in your reflections and what the monthly reviews recommended, how net worth and goals moved, and the money score by month. Then comes a short list of suggested changes, each tied to a number, and a checklist of things the app can't see (insurance, beneficiaries, subscriptions, tax payments). It is plain arithmetic, not AI, so you can check any figure by hand. A finished quarter keeps its numbers; "Rebuild with today's data" replaces them.</p>
+  </section>
+
+  <section class="card" id="household">
+    <a class="top" href="#">Back to top</a>
+    <h2>Household profile</h2>
+    <p><b>Household</b> (click your name at the top right) holds what the bank data can't say. Everyone who signs in sees the same page, and the Ask tab, the tips and the monthly review all use all of it, whoever is asking, so everyone gets the same advice.</p>
+    <ul>
+      <li><b>Household:</b> your shared goals: the ones tracked on the Goals tab are listed, and goals without a number yet go in the box, most important first. Then how your accounts are really used, changes coming up, questions you still need to answer, and your home's value for net worth.</li>
+      <li><b>People:</b> who is in the household (first names; cardholders found on your cards are added on their own), then one profile for each person: their own goals (a goal on the Goals tab can be one person's own) and notes, pay before tax, retirement contributions, employer match, HSA or FSA, and the employers and work cards whose expenses are paid back. Everyone can read every profile; a profile can be changed by that person or by an owner.</li>
+      <li><b>Loans:</b> balances and rates the bank doesn't send. Each gets a payoff date and a “what if we paid extra” table on the Debt &amp; accounts tab, counts in net worth, and can be paid off as a goal on the Goals tab; each loan says which goal covers it.</li>
+      <li><b>Advice log:</b> what you decided about past advice, so it isn't repeated. “Log it” in the Ask tab adds to it.</li>
+      <li><b>Using savings:</b> tick it if your household counts any month that moved money from savings into checking as a month that didn't pay for itself. The review and the Ask tab then hold every month to that; otherwise they mention it only when it's large or keeps happening.</li>
+      <li><b>Sorting rules:</b> payees that are really loans, merchants the bank files under the wrong category, shared bills others pay you back for, and rewards cards.</li>
+    </ul>
+    <p>Changes count straight away, everywhere, including for past months.</p>
+  </section>
+
+  <section class="card" id="reminders">
+    <h2>Reminders and alerts</h2>
+    <p>Everything you're told about is on one page, <b>Reminders and alerts</b> (click your name at the top right), in three views: reminders and quiet hours, bills, and warnings (the low-balance amount, and the spending alerts that come on their own).</p>
+    <p>Reminders are gentle nudges, each with its own switch and schedule: a weekly reflection (Sunday evening by default), planning the month on the 1st, closing out last month on the 2nd, moving the month's savings (off by default; it also names the yearly bills you're setting money aside for), bills coming up (off by default), yearly bills coming up (on, four weeks before each one is due, naming the bill), pay went up (on, only once you've chosen a share of raises to save) and a fresh start (on, New Year's Day, or the 1st of every month if you choose: an invitation to start a goal or save a little more first, because people most often start on goals at a new beginning).</p>
+    <p>A reminder is skipped when the thing is already done, for example when you've written this week's reflection. Each one is sent once, only at a sensible hour (set your quiet hours on the same page; spending alerts follow them), and never includes amounts. For bills, add the bill's name and, if you like, the address of the payee's payment page: tapping the reminder opens it. The app never pays anything itself.</p>
+    <p>Reminders arrive through ntfy. The page says where your household's alerts go. An owner can give the household its own ntfy topic there (and an access token, if that ntfy server needs one); on a server that hosts several households, a household without its own topic gets no alerts, so another household never sees them. "Send a test" tells you whether they reach you.</p>
+  </section>
+
+  <section class="card" id="people">
+    <h2>Signing in and people</h2>
+    <p>If the person running the server connected an identity provider, you sign in there and this section doesn't apply. Otherwise {{APP_NAME}} keeps its own accounts. You sign in with your email, your password and the 6-digit code from an authenticator app. Lost your phone? Each account was given eight recovery codes at the start; each works once in place of the code.</p>
+    <p>Owners open <b>People</b> (click your name at the top right) to invite others into the household. An invitation is a one-time link, good for 48 hours, that you send yourself; the person chooses their own password and sets up their authenticator. Someone who already has an account on this server opens the link while signed in and accepts; their password stays as it is. If this server signs people in through another service (such as Authentik or Keycloak), there's no link: send them the server's address, and they're in the household when they sign in there with the invited email. There are three roles, each for one household: <b>owner</b> (everything, including people), <b>member</b> (everything else) and <b>viewer</b> (can look and ask questions, but can't change anything). After five wrong tries an account is locked for a few minutes.</p>
+  </section>
+
+  <section class="card" id="households">
+    <a class="top" href="#">Back to top</a>
+    <h2>Households on one server</h2>
+    <p>One server can hold several households, each with its own accounts, budgets, goals and settings, in its own database (encrypted with its own key when the server uses encryption). People in one household never see another's data, and nobody needs to know the others are there.</p>
+    <p><b>Switching.</b> If you're in more than one household, they're listed in the menu under your name: pick one to switch. Other open tabs follow. <b>Your households</b> in the same menu shows them all, with any invitations waiting for you.</p>
+    <p><b>Leaving or deleting one.</b> In Settings, under <b>Your account</b>, anyone can leave the household they're looking at; it stays for the others, and coming back takes a new invitation. The last owner can't leave: make someone else an owner on the People page first, or delete the household. An owner can delete it there, typing its name to confirm: that removes it for everyone, with its banks (Plaid is told to stop reaching them), accounts, transactions and settings, and can't be undone. The only household on a server can't be deleted.</p>
+    <p><b>Starting one.</b> The people who run the server (its admins) can start a household for someone, and choose whether anyone who can sign in may start their own. A new household starts empty and goes through the same first-run setup.</p>
+    <p><b>This server</b> (in the menu, for admins only) lists the households and the people on the server, with each household's size, last bank update and AI cost this month, but never its money. From there an admin can start, rename or delete a household, make someone an admin, reset someone's sign-in, take someone off the server, and turn AI on and choose its service, and choose who may use the services the server pays for (Plaid bank links, Ask and the monthly review). Whoever runs the server can technically open any household's data, because the nightly bank update needs the keys: only keep your money on a server run by someone you trust.</p>
+  </section>
+
+  <section class="card" id="app">
+    <a class="top" href="#">Back to top</a>
+    <h2>Install as an app and offline use</h2>
+    <p>{{APP_NAME}} can be installed like an app. In Chrome, Brave or Edge, use <b>Install app</b> in the menu under your name at the top right (or the install icon in the address bar). On an iPhone or iPad, open the page in Safari, tap Share, then <b>Add to Home Screen</b>. It needs the secure (https) address. Long-press the installed icon for shortcuts to Ask, Kakeibo, Transactions, the quarterly check-up, Reminders and Banks.</p>
+    <p><b>Offline copy.</b> By default nothing is saved on your device. If you choose <b>Offline copy: off</b> in the menu under your name, this device keeps the last home page you opened, so it still shows when you have no connection, with a notice saying when it was saved. That copy includes balances and transactions, so use it only on a device you trust and that has a screen lock. Signing out, or switching the setting off, deletes it right away; so does a visit that finds you signed out (for example after you signed this device out from the Banks page), and a copy older than 7 days is never shown. Every other page, and anything that changes data, always needs a connection.</p>
+    <p>Screen readers and keyboards: the first Tab on any page offers <b>Skip to content</b>; the section tabs work with the arrow keys, Home and End; and the pages follow your system's dark mode, reduced-motion and high-contrast settings.</p>
+  </section>
+
+  <section class="card" id="apps">
+    <a class="top" href="#">Back to top</a>
+    <h2>The phone and Mac apps</h2>
+    <p>Install the app, open it and enter this server's address (it is shown on the <a href="/banks">Banks</a> page, under <b>Apps</b>). Then sign in the same way as on the web: your email, password and the 6-digit code from your authenticator app. If your household uses single sign-on, the app shows a single sign-on button instead.</p>
+    <p>If the person who runs the server turned on pairing codes, the Banks page also has <b>Add an app with a code</b>. It shows a QR code and a short code: on the phone choose <b>Use a pairing code</b> and scan the QR code or type the code. A code works once and lasts 10 minutes.</p>
+    <p>The app does everything the web pages do, laid out the same way: Today, then <b>Plan</b>, <b>Track</b> and <b>Understand</b>, and <b>More</b> (on a Mac, the sidebar) for Banks and devices, Reminders and alerts, Household, People, Settings and this Help. You can link a bank from the app too: the bank's or Plaid's own sign-in opens in a secure window, and the app never sees your bank password. Nothing in the app can move money. Viewers' apps can only look. Everyone in the household gets a notification when an app signs in.</p>
+    <p>One thing stays on the web: making a pairing code for another device. On iPhone, Face ID or the passcode can lock the app (Settings, Lock the app).</p>
+    <p>Each app is listed on the Banks page, and in the app under Banks and devices, with when it was last used. <b>Remove</b> signs it out at once. An app is also removed after 60 days without use, when the person is removed, and when everyone is signed out from the server.</p>
+  </section>
+
+  <section class="card" id="eb">
+    <a class="top" href="#">Back to top</a>
+    <h2>European and UK banks (Enable Banking)</h2>
+    <p>For banks in the EU and UK, {{APP_NAME}} can read your accounts through Enable Banking, an open banking service that is free for your own accounts. You register your own application with them once, so nobody else has access to your data.</p>
+    <h3>One-time setup</h3>
+    <ol>
+      <li>On the <a href="/banks">Banks</a> page, under <b>Connect a European or UK bank</b>, click <span class="ui">Create my key</span>. A certificate appears (the public half; safe to share).</li>
+      <li>On Enable Banking's website, make a free account and register an application in <b>production</b> mode. Upload the certificate and enter the redirect address shown on the Banks page.</li>
+      <li>Copy the <b>Application ID</b> they give you back into the Banks page and click <span class="ui">Save</span>. It checks that everything matches.</li>
+    </ol>
+    <h3>Connecting a bank</h3>
+    <ol>
+      <li>Pick your country, click <span class="ui">Find banks</span>, choose your bank and click <span class="ui">Connect</span>.</li>
+      <li>You're sent to your bank's own website to approve read-only access, then brought back. If you end up on a page that won't open (common when this app isn't reachable from the internet), copy the whole address from the browser's address bar and paste it into the box on the Banks page.</li>
+    </ol>
+    <p>Free access is for your own accounts. Every account you want to see has to be approved at the bank. Your bank's approval lasts up to about 180 days; before it ends you'll get a reminder, and <span class="ui">Reconnect</span> renews it in a minute. Banks often allow only about four automatic updates a day, so the daily update is fine, and pressing <span class="ui">Sync now</span> doesn't count against that. <b>Disconnect</b> ends the approval; what was already imported stays.</p>
+  </section>
+
+  <section class="card" id="simplefin">
+    <a class="top" href="#">Back to top</a>
+    <h2>Connecting with SimpleFIN</h2>
+    <p>SimpleFIN Bridge is a separate service (not part of this app) that connects to your banks with read-only access and passes along your transactions. It's a way to get daily updates without Plaid.</p>
+    <ol>
+      <li>Make an account at SimpleFIN Bridge and link your banks there.</li>
+      <li>In SimpleFIN, create a <b>Setup Token</b> (a long string of letters and numbers).</li>
+      <li>On the <a href="/banks">Banks</a> page, paste it under <b>Connect with SimpleFIN</b> and click <span class="ui">Connect</span>.</li>
+    </ol>
+    <p>The token works once; after that the app keeps its own secret key to your feed, stored encrypted, and updates it with the daily sync (or press <span class="ui">Sync now</span>). Your bank passwords never reach this app. <b>Disconnect</b> stops new updates and removes the key; what was already imported stays.</p>
+    <p>If an update says access was revoked, make a new Setup Token in SimpleFIN and connect again. Because a token can only be used once, if SimpleFIN ever says yours was already used and you didn't use it, treat it as exposed: disable it in your SimpleFIN account and make a new one.</p>
+  </section>
+
+  <section class="card" id="files">
+    <a class="top" href="#">Back to top</a>
+    <h2>Adding accounts from a file</h2>
+    <p>If an account can't be connected automatically, or you'd rather not connect it, download its transactions from your bank's website and add the file yourself. Most banks offer <b>CSV</b> (a spreadsheet) or <b>OFX / QFX</b> (sometimes called “Quicken” or “Money” format).</p>
+    <ol>
+      <li>Go to the <a href="/banks">Banks</a> page, to <b>Import a file from any bank</b>, and choose the file.</li>
+      <li>The page shows what it found before anything is saved. For a CSV, check that the date, description and amount columns are the right ones, and whether spending shows as negative or positive in the file. Name the bank and the account, and say what kind of account it is.</li>
+      <li>Optionally type the account's current balance (for a card, the amount owed). It's what the cash-flow forecast and net worth start from.</li>
+      <li>Click <span class="ui">Import</span>. An OFX file needs no questions; it already says which account it is.</li>
+    </ol>
+    <p>Fill in <b>Remember this layout as</b> and the next file from the same bank, with the same columns, is set up for you. Importing overlapping files is fine; nothing gets doubled. Categories are guessed from the description; fix any that are wrong with the Rename button, as for any other transaction.</p>
+    <p>No account to try it with? <b>Add demo data</b> on the same page fills the app with a made-up household so you can look around, and <b>Remove demo data</b> takes it away again.</p>
+  </section>
+
+  <section class="card" id="apple">
+    <a class="top" href="#">Back to top</a>
+    <h2>Apple Card statements</h2>
+    <p>The app brings in Apple Card only from its monthly statement (a CSV file), not through an automatic connection. Import it about once a month after each statement closes. If each person has their own card, import each one separately.</p>
+    <h3>On the iPhone with the Apple Card</h3>
+    <ol>
+      <li>Open the <b>Wallet</b> app and tap the Apple Card.</li>
+      <li>Tap <span class="ui">Card Balance</span>, then under Statements tap the month.</li>
+      <li>Tap <span class="ui">Export Transactions</span> and choose <b>CSV</b>. Save it to Files (or AirDrop it to a computer).</li>
+    </ol>
+    <h3>In {{APP_NAME}}</h3>
+    <ol>
+      <li>Go to the <a href="/banks">Banks</a> page, to <b>Import an Apple Card statement</b>.</li>
+      <li>Choose <b>whose card</b> it is (pick a name from the list, or type another), pick the file, and click <span class="ui">Import</span>.</li>
+    </ol>
+    <p>Importing the same month twice is fine; nothing gets doubled.</p>
+    <p class="warn"><b>Why it matters:</b> until a card's statements are imported, the payments to it from checking show up as “Unlinked card payments”: money we know was spent, but not on what.</p>
+  </section>
+
+  <section class="card" id="banks">
+    <a class="top" href="#">Back to top</a>
+    <h2>When a bank needs attention</h2>
+    <p>Each bank on the <a href="/banks">Banks</a> page has a label next to its name:</p>
+    <ul>
+      <li><b>“✓ Connected”:</b> all good. It updated within the last day.</li>
+      <li><b>“↻ Updating now…”:</b> it's fetching new transactions. This usually takes under a minute.</li>
+      <li><b>“Waiting for first update”:</b> just added and hasn't finished its first update yet.</li>
+      <li><b>“⚠ Not updated in N days”:</b> the daily update hasn't reached this bank. Press <span class="ui">Sync now</span>; if it stays, tell whoever runs the app.</li>
+    </ul>
+    <ul>
+      <li><b>“Needs you to log in again”:</b> banks occasionally ask to re-confirm the connection. Go to the <a href="/banks">Banks</a> page, click <span class="ui">Repair</span> on that bank and sign in to the bank in the window that opens.</li>
+      <li><b>“Renewals coming up”</b> on the Banks page lists connections that will expire soon. Use <span class="ui">Repair</span> before the date shown.</li>
+      <li><b>Removing a bank:</b> an owner can press <span class="ui">Disconnect</span> next to a bank on the Banks page (or <span class="ui">Remove</span> for one imported from files). Plaid is told to stop reaching it, and its accounts and transactions are deleted here; connect it again to bring it back. SimpleFIN and Enable Banking have their own Disconnect, which keeps what was already imported.</li>
+      <li><b>Adding an account:</b> on the Banks page, open <span class="ui">Add accounts</span>. The ways are listed there, starting with importing a file from your bank, which needs no outside service. <span class="ui">Connect a bank in the US or Canada (Plaid)</span> is there when whoever runs the server has set up Plaid; the Your accounts view says whether it is. (There's a limit of 10 banks connected through Plaid.)</li>
+    </ul>
+    <p class="muted">Signing in to a bank happens on the bank's own secure page (through Plaid, the service banks use for this). This app never sees bank passwords.</p>
+  </section>
+
+  <section class="card" id="taxes">
+    <a class="top" href="#">Back to top</a>
+    <h2>Taxes and downloads</h2>
+    <p>The <b>Taxes</b> tab totals the year's paychecks, interest, medical costs, donations, mortgage payments, taxes paid and more. Tap a count to see the transactions; <span class="ui">Download CSV</span> saves them all for an accountant. Each line says which official form has the real number (for example, the 1098 for mortgage interest). It's a helpful starting point, not tax advice.</p>
+    <p>On the <b>Transactions</b> tab, <span class="ui">Download CSV</span> saves whatever the search and filters are currently showing, ready for Excel or Numbers.</p>
+  </section>
+
+  <section class="card" id="alerts">
+    <a class="top" href="#">Back to top</a>
+    <h2>Phone alerts</h2>
+    <p>Alerts arrive through the <b>ntfy</b> app: <b>Reminders and alerts</b> shows where your household's go (see <a href="#reminders">above</a>). Spending alerts follow your quiet hours, on your household's clock (its time zone, in Settings). Tapping one opens the dashboard.</p>
+    <table>
+      <tr><td>Budget</td><td>A category reached 90% of its budget, or went over.</td></tr>
+      <tr><td>Unusual charge</td><td>A charge much bigger than normal for its category. If you don't recognize it, call the card company.</td></tr>
+      <tr><td>New recurring charge</td><td>Something new started charging us every month or year. Cancel it if it's not wanted.</td></tr>
+      <tr><td>Price increase</td><td>A subscription or bill went up.</td></tr>
+      <tr><td>Card payment due</td><td>A card bill is due in a few days with no payment yet (cards on autopay are skipped). Paying the full statement balance, not just the minimum, avoids interest. If the cash forecast shows that paying it all from checking would take checking below your cushion, the alert says so and suggests paying what checking can cover or moving money from savings first, so a card payment doesn't cause an overdraft.</td></tr>
+      <tr><td>Checking may run low</td><td>The forecast shows checking dipping below our cushion. Consider moving money from savings.</td></tr>
+      <tr><td>Goal</td><td>A goal was reached, or a monthly goal payment came up short.</td></tr>
+      <tr><td>Sync problem</td><td>A bank needs a re-login (see <a href="#banks">above</a>) or the daily update stopped.</td></tr>
+    </table>
+  </section>
+
+  <section class="card" id="words">
+    <a class="top" href="#">Back to top</a>
+    <h2>What the labels mean</h2>
+    <dl>
+      <dt>Card payment / Transfer</dt><dd>Money moving between our own accounts (paying a linked card, moving to savings). Not spending, so hidden unless you include transfers.</dd>
+      <dt>Paid with a linked card</dt><dd>A PayPal payment you paid for with a linked card. It shows up in both PayPal and on the card, so only the card charge counts as spending; the PayPal copy is hidden with the transfers.</dd>
+      <dt>Unlinked card payments</dt><dd>A payment to a card the app can't see (for example an Apple Card whose statement isn't imported). Counted as spending because we can't see what was bought.</dd>
+      <dt>Reimbursements</dt><dd>Friends or family paying us back (Venmo, PayPal, someone's share of a shared bill). These reduce our spending.</dd>
+      <dt>Work expenses (reimbursed)</dt><dd>Work costs you pay personally and your employer pays back. Left out of spending and income. This only applies once your employer is on your profile (Household, People).</dd>
+      <dt>Other</dt><dd>No useful category from the bank. See <a href="#tidy">Cleaning up “Other”</a>.</dd>
+      <dt>✎ next to a category</dt><dd>One of us changed it. “2 categories” means a purchase split into parts; “split 1/2” shows a single part when the list is filtered by category.</dd>
+      <dt>income / money in / transfer / invested / saved tags</dt><dd>What kind of transaction it is, when it isn't ordinary spending. “Saved” is money moved to a savings account that isn't linked here (the bank calls it a savings transfer, or its description says savings): it counts as saved, not spent. Link that account and it becomes a transfer between your own accounts.</dd>
+    </dl>
+  </section>
+
+  <section class="card" id="faq">
+    <a class="top" href="#">Back to top</a>
+    <h2>Something looks wrong</h2>
+    <details>
+      <summary>A transaction I just made isn't there</summary>
+      <div>Cards often take a day or two to send new charges. Press <span class="ui">Sync now</span>, and check it isn't hidden as a transfer (see <a href="#find">Finding a transaction</a>). Apple Card purchases only appear after that month's statement is imported.</div>
+    </details>
+    <details>
+      <summary>Spending looks too high</summary>
+      <div>Look for big one-time items (a trip, a repair): on the Transactions tab, put an amount like 300 in <span class="ui">Min</span> to see only the big ones. Check “Unlinked card payments”: those are card payments whose purchases we can't see yet. Also check whether a refund is still on its way.</div>
+    </details>
+    <details>
+      <summary>Something is in the wrong category</summary>
+      <div>Fix it with <span class="ui">change</span> (see <a href="#fix">Fixing a name or category</a>). Choose “every transaction from this merchant” so it stays fixed.</div>
+    </details>
+    <details>
+      <summary>The amount changed or a charge disappeared</summary>
+      <div>Pending charges can change (a restaurant tip gets added) or vanish (a hotel hold is released). Once posted, it's final.</div>
+    </details>
+    <details>
+      <summary>A split says “split needs updating”</summary>
+      <div>The bank changed the amount after it was split, so the parts no longer add up. Click <span class="ui">split</span> and adjust the parts.</div>
+    </details>
+    <details>
+      <summary>The Ask tab says it's paused</summary>
+      <div>The monthly budget for questions has been used. It starts again on the 1st. Whoever runs the app can raise the limit.</div>
+    </details>
+    <details>
+      <summary>The numbers look out of date</summary>
+      <div>The time of the last update is shown under the title at the top of the dashboard. Press <span class="ui">Sync now</span>. If a bank shows a problem on the Banks page, use <span class="ui">Repair</span>. If nothing updates for a day, tell whoever runs the app.</div>
+    </details>
+  </section>
+
+  <section class="card" id="privacy">
+    <a class="top" href="#">Back to top</a>
+    <h2>Privacy and safety</h2>
+    <ul>
+      <li>The app is <b>read-only</b>: it can see balances and transactions but can't move money or change anything at the banks.</li>
+      <li>Everything is stored on our own home server, not in someone else's cloud. Bank connection keys are encrypted.</li>
+      <li>Only people the person running the app has allowed to sign in can open it.</li>
+      <li>When you use the Ask tab or AI suggestions, the numbers needed for that answer are sent to the AI service the person running the app chose, to write the reply; the monthly review sends a summary of the household's money. With a model on their own computer, nothing leaves their network. Bank logins are never shared.</li>
+      <li>Phone alerts don't include balances, purchase amounts or account numbers.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="admin">
+    <a class="top" href="#">Back to top</a>
+    <h2>For whoever runs the app</h2>
+    <p class="muted">Notes for maintaining it. The address is {{PUBLIC_URL}}.</p>
+    <h3>Connecting banks through Plaid</h3>
+    <p>Plaid connects banks in the US and Canada and updates them every day. It needs a Plaid account of your own (sign up at plaid.com; Plaid may charge for each connected bank). In Plaid's dashboard, open Developers, then Keys. Then, signed in as an admin, paste the client ID and the Production secret on the <b>This server</b> page under Paid services, or in the setup steps. The app checks them with Plaid and keeps them encrypted. If you'd rather keep them in the server's <code>.env</code> file, set <code>PLAID_CLIENT_ID</code> and <code>PLAID_SECRET_PRODUCTION</code> there; those win. Without Plaid, households can still import files or connect through SimpleFIN or Enable Banking.</p>
+    <h3 id="ai-setup">Turning on AI</h3>
+    <p>AI is off until you turn it on. Signed in as an admin, open <b>This server</b>, and under <b>AI</b> pick a service:</p>
+    <ul>
+      <li><b>Claude, ChatGPT or Gemini:</b> paste a key from your own account with that service (console.anthropic.com, platform.openai.com or aistudio.google.com). You pay the service for what the app uses; make a key just for this app and give it a spending limit there.</li>
+      <li><b>Ollama or LM Studio:</b> a model running on your own computer. Nothing leaves your network and it costs nothing. The address is filled in for a model on the same computer as the app's Docker; for another computer, use its address on your network (for example <code>http://10.0.0.20:11434/v1</code>). Either way the model has to accept connections from outside its own computer, because the app runs in a container: start Ollama with <code>OLLAMA_HOST=0.0.0.0</code>, or turn on "Serve on Local Network" in LM Studio's server settings. Pick a model that can use tools (GPT-OSS, Qwen, Llama 3.1 or newer, Mistral Small) and give it room to read a lot at once: the monthly review sends a long summary, so set Ollama's context length to 32,000 or more (<code>OLLAMA_CONTEXT_LENGTH=32768</code>) or raise it in LM Studio. If it's too small, the review stops and says so instead of writing from half the data.</li>
+      <li><b>Another service:</b> anything that speaks OpenAI's API (OpenRouter, Groq, Mistral, Azure, GitHub Models, vLLM and others), by its address and key.</li>
+    </ul>
+    <p><span class="ui">List its models</span> asks the service what it offers. Choose the model that answers, and optionally a quicker, cheaper one for simple questions. <span class="ui">Try it and turn on</span> asks each model a one-word question first, then keeps the settings encrypted on the server. For services other than Claude, you can enter prices (dollars per million tokens, from the service's price list) so spending is counted and each household's monthly limit applies. You can also set all of it in the server's <code>.env</code> file (<code>AI_SERVICE</code> and the settings after it), which then wins over this page.</p>
+    <h3>Schedule</h3>
+    <ul>
+      <li>The bank sync runs once a day, the app checks itself every hour, and the written review runs once a month. The times come from <code>SYNC_TIME</code>, <code>REVIEW_DAY</code> and <code>REVIEW_TIME</code> in <code>.env</code>.</li>
+      <li>Health check: <code>{{PUBLIC_URL}}/healthz/sync</code> returns an error if the sync is stale.</li>
+    </ul>
+    <h3>Renewals</h3>
+    <ul>
+      <li><b>Bank approvals:</b> listed under “Renewals coming up” on the Banks page; renew with Repair.</li>
+      <li><b>The AI service's key</b>, if it expires: set <code>AI_API_KEY_EXPIRES</code> in <code>.env</code> and alerts start 30 days before. Replace the key on the This server page (or in <code>.env</code>, then run <code>docker compose up -d</code>).</li>
+    </ul>
+    <h3>Where things live</h3>
+    <ul>
+      <li>Data: the <code>data/</code> folder next to the app (the database, which also holds the household profile, loans and sorting rules, and the written reviews). Back it up; losing <code>TOKEN_ENCRYPTION_KEY</code> means relinking every bank.</li>
+      <li>Older installs kept the household's facts in <code>household.toml</code>, <code>profile.toml</code>, <code>loans.toml</code> and <code>advisor-feedback.md</code>. They are moved into the database the first time the app starts, and each file is renamed with <code>.imported</code> at the end; after that, change them on the Household page. The pay and retirement details go to the profile of the first owner (or the first person named), so move anything that belongs to someone else.</li>
+      <li>Settings (spend limits, alert choices, the low-balance cushion, the app's name) are in <code>.env</code>, next to <code>compose.yml</code>, which explains each one. Remove the <code>#</code> at the start of a line to turn it on, then run <code>docker compose up -d</code>.</li>
+      <li>Logs: <code>docker compose logs</code></li>
+    </ul>
+  </section>
+
+  <p class="muted st-1">{{APP_NAME}} · <a href="/">Back to the dashboard</a></p>
+  </div>
+  </div>
+</main>
+<script>
+// In the dashboard's panel this page is as tall as its content and the dashboard does the scrolling, so CSS
+// "sticky" can't hold the contents list in place. Move it along with the dashboard's scroll instead.
+if (window.frameElement && document.documentElement.classList.contains("embedded")) {
+  const side = document.querySelector(".toc-side"), grid = document.querySelector(".helpgrid"), frame = window.frameElement;
+  const place = () => {
+    if (getComputedStyle(side).position === "static") { side.style.transform = ""; return; }
+    const top = frame.getBoundingClientRect().top + grid.getBoundingClientRect().top;  // the grid's top in the dashboard's window
+    side.style.maxHeight = (parent.innerHeight - 32) + "px"; side.style.overflow = "auto";
+    const room = grid.offsetHeight - side.offsetHeight;
+    side.style.transform = `translateY(${Math.max(0, Math.min(room, 16 - top))}px)`;
+  };
+  parent.addEventListener("scroll", place, { passive: true }); parent.addEventListener("resize", place);
+  addEventListener("pagehide", () => { parent.removeEventListener("scroll", place); parent.removeEventListener("resize", place); });
+  place();
+}
+// Register the service worker. Under Trusted Types the URL must come from a policy,
+// and this one only ever returns "/sw.js".
+if ("serviceWorker" in navigator && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {  // https, or this computer while trying it out
+  const sw = window.trustedTypes
+    ? trustedTypes.createPolicy("rexbank-sw", { createScriptURL: (u) => { if (u !== "/sw.js") throw new TypeError("blocked"); return u; } }).createScriptURL("/sw.js")
+    : "/sw.js";
+  navigator.serviceWorker.register(sw).catch(() => {});
+}
+</script>
+</body>
+</html>

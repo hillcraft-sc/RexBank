@@ -1,0 +1,17 @@
+plaid-python>=45
+cryptography>=44
+starlette>=0.46
+uvicorn>=0.34
+authlib>=1.5
+httpx>=0.28
+itsdangerous>=2.2
+apscheduler>=3.11,<4
+anthropic>=1.11
+# Every AI service but Claude speaks OpenAI's API (ChatGPT, Gemini, Ollama, LM Studio, ...): ai_provider.py.
+openai>=2
+# Draws the pairing QR code on the Banks page (pure Python, no dependencies).
+segno>=1.6
+# Optional encryption at rest (docs/encryption.md). A prebuilt wheel exists for Linux x86-64 only, so the
+# container installs it there and nowhere else (an ARM build, such as a Raspberry Pi or an Apple Silicon Mac,
+# must still build); elsewhere install it yourself (brew install sqlcipher; pip install sqlcipher3).
+sqlcipher3-binary>=0.6; sys_platform == "linux" and platform_machine == "x86_64"

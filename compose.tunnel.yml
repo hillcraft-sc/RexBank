@@ -1,0 +1,28 @@
+# Optional: let a Cloudflare Tunnel (cloudflared) reach the app over a private Docker
+# network, so no port needs to be opened.
+#
+# Use a network that holds ONLY cloudflared and this app. Do not reuse a network your other
+# containers share: anything on it could talk to the app directly, skipping Cloudflare's
+# protections, and could forge the visitor-address header (cf-connecting-ip) that
+# TRUSTED_PROXY_HEADER makes the app believe.
+#
+#   1. Create the network once on the host:     docker network create finances_edge
+#   2. Run cloudflared on that same network (in its own compose file: networks: [finances_edge],
+#      with finances_edge declared as external) and point the tunnel's public hostname at
+#      http://finances:8000
+#   3. Switch this file on by adding to .env:
+#        COMPOSE_FILE=compose.yml:compose.tunnel.yml
+#        TRUSTED_PROXY_HEADER=cf-connecting-ip
+#
+# A different network name is fine: set EDGE_NETWORK in .env (the default is finances_edge).
+# Check who is on it with:  docker network inspect finances_edge  (expect cloudflared and finances only).
+services:
+  finances:
+    networks:
+      - default
+      - edge
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:-finances_edge}

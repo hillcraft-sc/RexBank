@@ -1,0 +1,12 @@
+# HTTPS in front of the app, with certificates handled automatically. Used by compose.caddy.yml.
+# DOMAIN comes from .env (for example finance.example.com). CADDY_TLS is empty for a public
+# address (Let's Encrypt certificate), or "tls internal" for a private address on your own
+# network (Caddy makes its own certificate authority; install its root certificate on your devices).
+{$DOMAIN} {
+	{$CADDY_TLS}
+	encode zstd gzip
+	reverse_proxy finances:8000 {
+		# Replace whatever the visitor sent, so the app sees one address it can believe.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

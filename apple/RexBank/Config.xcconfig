@@ -1,0 +1,14 @@
+// Shared build settings. Put your own in Local.xcconfig (ignored by git), for example:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   PRODUCT_BUNDLE_IDENTIFIER = com.yourname.rexbank
+// The build number. App Store Connect wants a higher one for every upload: raise it in Local.xcconfig, or pass
+// CURRENT_PROJECT_VERSION=... to xcodebuild (README, "TestFlight").
+CURRENT_PROJECT_VERSION = 2
+#include? "Local.xcconfig"
+
+// Entitlements: with a developer team, the file that adds the keychain access group (the Mac app's sign-in then
+// lives in the data-protection keychain and macOS stops asking for its password after each build); without one,
+// the plain file, because an unsigned build can't carry that entitlement.
+REXBANK_TEAM_OR_NONE = $(DEVELOPMENT_TEAM:default=none)
+REXBANK_ENTITLEMENTS_none = Resources/RexBank.entitlements
+CODE_SIGN_ENTITLEMENTS = $(REXBANK_ENTITLEMENTS_$(REXBANK_TEAM_OR_NONE):default=Resources/RexBank-team.entitlements)

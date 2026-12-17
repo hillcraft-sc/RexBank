@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+[hidden] { display: none !important; }
+label { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.field > label:first-child { margin-top: 0; }
+.choicebar label { margin: 0; display: inline-flex; }
+.err { color: var(--critical); font-weight: 600; font-size: 13px; }
+.preview { font-weight: 600; margin: 0; }
+.who { display: flex; align-items: center; gap: 14px; }
+.who .av { width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 20px; flex: none; }
+.who strong { display: block; font-size: 17px; }
+label.check { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.aistate { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+.aistate dt { font-weight: 600; } .aistate dd { margin: 0; color: var(--text-secondary); }
+.aistate dd.ok { color: var(--good-text); }
+a.btn { display: inline-block; font-weight: 600; font-size: 14px; padding: 9px 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-1); color: var(--text-primary); text-decoration: none; box-shadow: var(--shadow); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</a>
+  <nav aria-label="Main"><a href="/">Back to the dashboard</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="pagetitle"><h1>Settings</h1></div>
+
+  <div class="subtabs" role="tablist" aria-label="Settings views" id="views"></div>
+
+  <section class="card" data-view="display" hidden>
+    <h2>Display</h2>
+    <div class="setting">
+      <div><h3>Currency and numbers</h3><p>Used for every amount in the app and on the phone and Mac apps.</p></div>
+      <div class="field">
+        <label for="currency">Currency</label><select id="currency"></select>
+        <label for="locale">Number format</label><select id="locale"></select>
+        <p class="preview" id="preview"></p>
+      </div>
+    </div>
+    <div class="setting">
+      <div><h3>Time zone</h3><p>The daily update, reminders and alerts follow this time zone.</p></div>
+      <div class="field"><label for="tz">Time zone</label><select id="tz"></select>
+      </div>
+    </div>
+    <div class="setting">
+      <div></div>
+      <div class="field"><div class="savebar"><button type="button" class="primary" id="save-display">Save money and time</button><span class="saved" id="saved-display" role="status"></span><span class="err" id="err-display"></span></div></div>
+    </div>
+    <div class="setting">
+      <div><h3>Light or dark</h3><p>Only for this device. “Automatic” follows the device's own setting.</p></div>
+      <div class="field">
+        <div class="choicebar" role="radiogroup" aria-label="Theme" id="theme">
+          <label><input type="radio" name="theme" value="auto"><span>Automatic</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-view="ai" hidden>
+    <h2>AI</h2>
+    <div class="setting">
+      <div><h3>Use AI</h3><p>AI answers questions in the Ask tab, suggests categories and writes a review each month. It reads your transactions to do that<span id="ai-via">, through the AI service the person who runs this server chose</span>.</p></div>
+      <div class="field">
+        <label class="check"><input type="checkbox" id="ai-on"> Use AI in this household</label>
+        <p class="meta" id="ai-who"></p>
+        <div class="savebar"><button type="button" class="primary" id="save-ai">Save</button><span class="saved" id="saved-ai" role="status"></span><span class="err" id="err-ai"></span></div>
+      </div>
+    </div>
+    <div class="setting">
+      <div><h3>What's working</h3><p>The person who runs this server turns AI on, chooses the service, and decides which households can use it.</p></div>
+      <div class="field"><dl class="aistate" id="ai-state"></dl></div>
+    </div>
+    <div class="setting">
+      <div><h3>Without AI</h3><p>Nothing else changes.</p></div>
+      <div class="field"><p id="ai-without"></p></div>
+    </div>
+  </section>
+
+  <section class="card" data-view="account" hidden>
+    <h2>Your account</h2>
+    <div class="setting">
+      <div><h3>Signed in as</h3><p>This is how you appear in the app.</p></div>
+      <div class="field"><div class="who"><span class="av" id="av" aria-hidden="true"></span><div><strong id="me-name"></strong><span class="meta" id="me-note"></span></div></div>
+        <div class="savebar"><button type="button" id="signout">Sign out</button></div></div>
+    </div>
+    <div class="setting" id="hh-row" hidden>
+      <div><h3>This household</h3><p id="hh-note"></p></div>
+      <div class="field">
+        <div class="savebar"><button type="button" id="hh-leave">Leave this household</button></div>
+        <div id="hh-delete" hidden>
+          <label for="hh-confirm" id="hh-confirm-label"></label>
+          <input type="text" id="hh-confirm" autocomplete="off" spellcheck="false" maxlength="80">
+          <div class="savebar"><button type="button" class="danger" id="hh-delete-go">Delete this household</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div id="msg" role="status"></div>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const CURRENCIES = [["USD", "US dollar", "en-US"], ["CAD", "Canadian dollar", "en-CA"], ["GBP", "British pound", "en-GB"],
+  ["EUR", "Euro", "de-DE"], ["AUD", "Australian dollar", "en-AU"], ["NZD", "New Zealand dollar", "en-NZ"], ["CHF", "Swiss franc", "de-CH"],
+  ["SEK", "Swedish krona", "sv-SE"], ["NOK", "Norwegian krone", "nb-NO"], ["DKK", "Danish krone", "da-DK"], ["PLN", "Polish złoty", "pl-PL"],
+  ["CZK", "Czech koruna", "cs-CZ"], ["JPY", "Japanese yen", "ja-JP"], ["INR", "Indian rupee", "en-IN"], ["MXN", "Mexican peso", "es-MX"],
+  ["BRL", "Brazilian real", "pt-BR"]];
+const LOCALES = [["en-US", "1,234.56"], ["en-GB", "1,234.56 (UK)"], ["en-CA", "1,234.56 (Canada)"], ["en-AU", "1,234.56 (Australia)"],
+  ["en-NZ", "1,234.56 (New Zealand)"], ["en-IN", "1,23,456.78 (India)"], ["de-DE", "1.234,56 (Germany)"], ["de-CH", "1’234.56 (Switzerland)"],
+  ["fr-FR", "1 234,56 (France)"], ["es-ES", "1.234,56 (Spain)"], ["es-MX", "1,234.56 (Mexico)"], ["it-IT", "1.234,56 (Italy)"],
+  ["nl-NL", "1.234,56 (Netherlands)"], ["pt-BR", "1.234,56 (Brazil)"], ["sv-SE", "1 234,56 (Sweden)"], ["nb-NO", "1 234,56 (Norway)"],
+  ["da-DK", "1.234,56 (Denmark)"], ["pl-PL", "1 234,56 (Poland)"], ["cs-CZ", "1 234,56 (Czechia)"], ["ja-JP", "1,234.56 (Japan)"]];
+const opt = (v, label) => { const o = el("option", "", label); o.value = v; return o; };
+
+initViews([["display", "Display"], ["ai", "AI"], ["account", "Your account"]]);
+
+// ---- saving: each group has its own Save button and its own "Saved" note
+async function saveGroup(group, values, btn) {
+  $("err-" + group).textContent = ""; $("saved-" + group).textContent = "";
+  btn.disabled = true;
+  try { await api("/api/setup", values); $("saved-" + group).textContent = "Saved ✓"; setTimeout(() => { $("saved-" + group).textContent = ""; }, 3000); return true; }
+  catch (e) { $("err-" + group).textContent = e.message; return false; }
+  finally { btn.disabled = false; }
+}
+function preview() {
+  try { $("preview").textContent = "Looks like: " + new Intl.NumberFormat($("locale").value, { style: "currency", currency: $("currency").value }).format(1234.5); }
+  catch { $("preview").textContent = ""; }
+}
+$("currency").onchange = () => { const c = CURRENCIES.find((x) => x[0] === $("currency").value); if (c) $("locale").value = c[2]; preview(); };
+$("locale").onchange = preview;
+$("save-display").onclick = () => saveGroup("display", { currency: $("currency").value, locale: $("locale").value, timezone: $("tz").value }, $("save-display"));
+function showAi(ai, canSwitch) {
+  $("ai-via").textContent = !ai.configured ? ", through the AI service the person who runs this server chooses"
+    : ai.local ? ", with an AI that runs on the server's own network: nothing leaves it" : `, through ${ai.name}'s service`;
+  $("ai-on").checked = ai.enabled; $("ai-on").disabled = !canSwitch; $("save-ai").hidden = !canSwitch;
+  $("ai-who").textContent = canSwitch ? "" : "Only an owner can switch this.";
+  $("ai-state").replaceChildren(...[["Ask tab and category suggestions", ai.ask], ["Monthly written review", ai.review]]
+    .flatMap(([name, p]) => [el("dt", "", name), el("dd", p.ready ? "ok" : "", p.why)]));
+  $("ai-without").textContent = ai.without;
+}
+$("save-ai").onclick = async () => {
+  if (await saveGroup("ai", { ai_enabled: $("ai-on").checked }, $("save-ai"))) {
+    const state = await api("/api/setup");
+    showAi(state.ai, state.can_switch_ai);
+    // The dashboard around this page shows or hides the Ask tab: reload it so the change shows.
+    if (window.parent !== window) $("saved-ai").textContent = "Saved ✓ The dashboard updates when you next open it.";
+  }
+};
+
+// ---- light or dark, for this device only
+function applyTheme(choice) {
+  try { choice === "auto" ? localStorage.removeItem("rexbank-theme") : localStorage.setItem("rexbank-theme", choice); } catch (e) { /* blocked */ }
+  for (const doc of [document, window.parent && window.parent !== window ? window.parent.document : null]) {
+    if (!doc) continue;
+    if (choice === "auto") delete doc.documentElement.dataset.theme; else doc.documentElement.dataset.theme = choice;
+  }
+}
+for (const r of document.querySelectorAll('input[name="theme"]')) r.addEventListener("change", () => applyTheme(r.value));
+
+$("signout").onclick = () => {
+  const f = document.createElement("form"); f.method = "post"; f.action = "/auth/logout";
+  const t = document.createElement("input"); t.type = "hidden"; t.name = "csrf"; t.value = SESSION.csrf;
+  f.append(t); document.body.append(f); f.submit();
+};
+
+// ---- leave or delete the household being looked at
+function showHousehold() {
+  const h = SESSION && SESSION.household;
+  if (!h) return;
+  const owner = SESSION.role === "owner";
+  $("hh-row").hidden = false;
+  $("hh-note").textContent = `You're in ${h.name} as ${owner ? "an owner" : SESSION.role === "viewer" ? "a viewer" : "a member"}. `
+    + "Leaving takes only you out; the household and its money stay for the others."
+    + (owner ? " Deleting it removes it for everyone: its banks (Plaid is told to stop), accounts, transactions and settings. That can't be undone." : "");
+  $("hh-delete").hidden = !owner;
+  $("hh-confirm-label").textContent = `To delete it, type its name: ${h.name}`;
+  const done = () => { window.top.location.href = "/"; };
+  $("hh-leave").addEventListener("click", async () => {
+    if (!confirm(`Leave ${h.name}? You'll need a new invitation to come back.`)) return;
+    try { await api("/api/households/leave", {}); done(); }
+    catch (e) { $("msg").replaceChildren(el("p", "err", e.message)); }
+  });
+  $("hh-delete-go").addEventListener("click", async () => {
+    if (!confirm(`Delete ${h.name} and everything in it, for everyone? This can't be undone.`)) return;
+    $("hh-delete-go").disabled = true;
+    try { await api("/api/households/delete", { confirm: $("hh-confirm").value.trim() }); done(); }
+    catch (e) { $("msg").replaceChildren(el("p", "err", e.message)); $("hh-delete-go").disabled = false; }
+  });
+}
+showHousehold();
+
+async function start() {
+  const state = await api("/api/setup");
+  $("currency").replaceChildren(...CURRENCIES.map(([c, label]) => opt(c, `${c} · ${label}`)));
+  $("locale").replaceChildren(...LOCALES.map(([l, label]) => opt(l, label)));
+  $("currency").value = CURRENCIES.some((c) => c[0] === state.currency) ? state.currency : "USD";
+  $("locale").value = LOCALES.some((l) => l[0] === state.locale) ? state.locale : "en-US";
+  let zones = [];
+  try { zones = Intl.supportedValuesOf("timeZone"); } catch { zones = ["UTC", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Asia/Tokyo", "Australia/Sydney"]; }
+  if (!zones.includes("UTC")) zones.unshift("UTC");
+  if (!zones.includes(state.timezone)) zones.push(state.timezone);
+  $("tz").replaceChildren(...zones.map((z) => opt(z, z.replaceAll("_", " "))));
+  $("tz").value = state.timezone;
+  preview();
+  showAi(state.ai, state.can_switch_ai);
+  const name = state.user || (SESSION && SESSION.user) || "";
+  $("me-name").textContent = name;
+  $("av").textContent = (name || "?").trim().charAt(0).toUpperCase();
+  $("me-note").textContent = SESSION && SESSION.people ? "Can manage who signs in" : "";
+  let theme = "auto";
+  try { theme = localStorage.getItem("rexbank-theme") || "auto"; } catch (e) { /* blocked */ }
+  for (const r of document.querySelectorAll('input[name="theme"]')) r.checked = r.value === (["light", "dark"].includes(theme) ? theme : "auto");
+}
+start().catch((e) => $("msg").replaceChildren(el("p", "err", "Couldn't load: " + e.message)));
+</script>
+</body>
+</html>

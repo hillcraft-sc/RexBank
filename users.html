@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+.lead { color: var(--text-secondary); margin: 0 0 18px; }
+.err { color: var(--critical); }
+[hidden] { display: none !important; }
+/* One person per row: avatar, name over email, then the role and Remove on the right. */
+.person { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.person:first-child { border-top: 0; padding-top: 0; }
+.person .avatar { width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; }
+.person .who { flex: 1; min-width: 0; }
+.person .who b { display: block; }
+.person .who span { display: block; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.person select { width: auto; flex: none; }
+.person .you { color: var(--text-muted); font-size: 13px; flex: none; }
+.pending { color: var(--text-secondary); font-size: 13px; margin: 12px 0 0; }
+label { display: block; margin: 14px 0 6px; }
+#inv-role { width: auto; max-width: 100%; }
+.actions { margin-top: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 560px) { .person { flex-wrap: wrap; } .person .who { flex-basis: calc(100% - 48px); } .person select { margin-left: 48px; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</a>
+  <nav aria-label="Main"><a href="/">Back to the dashboard</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="pagetitle"><h1>People</h1></div>
+  <p class="lead">Who shares <b id="house-name">this household</b>. <b>Owners</b> can do everything, including managing people. <b>Members</b> can do everything else. <b>Viewers</b> can look but not change anything. Other households on this server never see any of it.</p>
+  <section class="card"><div id="people"></div></section>
+  <section class="card">
+    <h2>Invite someone</h2>
+    <p class="sub" id="inv-how">You'll get a link to send them (by message or email; it works once, for 48 hours). Opening it, they choose a password and set up an authenticator app, and they're in. If they already have an account here, they open the link while signed in and tap Accept.</p>
+    <label for="inv-email">Email</label><input type="email" id="inv-email" maxlength="200">
+    <label for="inv-name">First name</label><input type="text" id="inv-name" maxlength="40">
+    <label for="inv-role">Can</label><select id="inv-role"><option value="member">Do everything except manage people (member)</option><option value="viewer">Look but not change (viewer)</option><option value="owner">Do everything (owner)</option></select>
+    <div class="actions"><button class="primary" id="inv-go" type="button">Invite</button><span id="inv-msg" role="status"></span></div>
+    <p id="inv-link" class="sub"></p>
+  </section>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const say = (text, cls) => { $("inv-msg").textContent = text; $("inv-msg").className = cls || ""; };
+const ROLES = [["owner", "Owner"], ["member", "Member"], ["viewer", "Viewer"]];
+function render(v) {
+  const host = $("people");
+  host.replaceChildren();
+  if (v.household) $("house-name").textContent = v.household;
+  if (!v.local) $("inv-how").textContent = `There's no link for this server: send them its address, ${location.origin}, and tell them to sign in there with this email. They'll be in the household straight away (if they already use this server, it waits for them under Your households in the menu under their name). They need to be able to sign in first: this server signs people in through another service, so if they can't, ask whoever runs this server to let them in.`;
+  for (const u of v.users) {
+    const row = el("div", "person");
+    const who = el("div", "who");
+    who.append(el("b", "", u.name), el("span", "", u.email + (u.locked ? " (locked for a few minutes)" : "")));
+    row.append(el("span", "avatar", (u.name || u.email || "?").trim().charAt(0).toUpperCase()), who);
+    const sel = el("select"); sel.setAttribute("aria-label", "Role of " + u.name);
+    for (const [val, label] of ROLES) { const o = el("option", "", label); o.value = val; sel.append(o); }
+    sel.value = u.role;
+    sel.onchange = async () => { try { render(await api("/api/users/role", { id: u.id, role: sel.value })); } catch (e) { say(e.message, "err"); render(v); } };
+    row.append(sel);
+    if (u.can_reset) {
+      const rs = el("button", "", "Reset sign-in"); rs.type = "button";
+      rs.onclick = async () => {
+        if (rs.dataset.sure !== "1") { rs.dataset.sure = "1"; rs.textContent = "Click again: new password and authenticator"; return; }
+        try {
+          const r = await api("/api/users/reset", { id: u.id });
+          $("inv-link").textContent = `Send this link to ${u.name}. It works once, for 48 hours, and is shown only now: ` + r.link;
+          say("Reset link made.", "ok"); render(r);
+        } catch (e) { say(e.message, "err"); }
+      };
+      row.append(rs);
+    }
+    if (!u.me) {
+      const rm = el("button", "", "Remove"); rm.type = "button";
+      rm.onclick = async () => {
+        if (rm.dataset.sure !== "1") { rm.dataset.sure = "1"; rm.textContent = "Click again to remove"; return; }
+        try { render(await api("/api/users/delete", { id: u.id })); } catch (e) { say(e.message, "err"); }
+      };
+      row.append(rm);
+    } else row.append(el("span", "you", "You"));
+    host.append(row);
+  }
+  for (const p of v.pending) {
+    const line = el("p", "pending", `Waiting for ${p.email} (${p.role}) to accept their invitation. `);
+    const cancel = el("button", "", "Withdraw"); cancel.type = "button";
+    cancel.onclick = async () => { try { render(await api("/api/users/cancel", { email: p.email })); } catch (e) { say(e.message, "err"); } };
+    line.append(cancel);
+    host.append(line);
+  }
+}
+$("inv-go").onclick = async () => {
+  try {
+    const r = await api("/api/users/invite", { email: $("inv-email").value, name: $("inv-name").value, role: $("inv-role").value });
+    $("inv-link").textContent = r.link ? "Send this link. It works once and is shown only now: " + r.link
+      : "Invited. They'll find this household when they next sign in with " + $("inv-email").value + ".";
+    say(r.link ? "Link made." : "Invitation saved.", "ok");
+    render(r);
+  } catch (e) { say(e.message, "err"); }
+};
+api("/api/users").then(render).catch((e) => say("Couldn't load: " + e.message, "err"));
+</script>
+</body>
+</html>
