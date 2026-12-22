@@ -1,0 +1,51 @@
+# Optional: HTTPS for the app with Caddy, which gets and renews its own certificate.
+# Turn it on by adding to .env:
+#
+#   COMPOSE_FILE=compose.yml:compose.caddy.yml
+#   DOMAIN=finance.example.com        # the name people type; its DNS must point at this machine
+#   PUBLIC_URL=https://finance.example.com
+#   TRUSTED_PROXY_HEADER=x-forwarded-for
+#   CADDY_TLS=                        # leave empty for a public name; "tls internal" for a
+#                                     # private one (then trust Caddy's root certificate on your devices)
+#
+# Ports 80 and 443 on this machine must be reachable (80 is needed to get the certificate and
+# only redirects to https). The app itself stays on the private Docker network; the 127.0.0.1
+# port in compose.yml is for you only.
+services:
+  caddy:
+    # Pinned by digest (caddy 2.11.9-alpine as of 2026-12-11); bump deliberately.
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    container_name: finances-caddy
+    restart: unless-stopped
+    depends_on:
+      - finances
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      CADDY_TLS: ${CADDY_TLS:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data     # certificates and Caddy's private keys: keep this volume
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,51 @@
+services:
+  finances:
+    build:
+      context: .
+      args:
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+    # Built here from source, never pulled: a fixed local name, and no registry checks.
+    image: finances:local
+    pull_policy: build
+    container_name: finances
+    restart: unless-stopped
+    # The port is published on this machine only, so nothing outside can reach the app
+    # until you put HTTPS in front of it: your own reverse proxy, or the optional
+    # compose.tunnel.yml overlay for a Cloudflare Tunnel. Sign-in cookies need HTTPS,
+    # so PUBLIC_URL in .env must be that HTTPS address (http://localhost:8098 also
+    # works for trying it out on one machine).
+    ports:
+      - "127.0.0.1:${PORT:-${APP_PORT:-8098}}:8000"   # PORT in .env (APP_PORT, its older name, still works)
+    # Lets the app reach an AI model running on this machine (Ollama, LM Studio) at host.docker.internal, also on
+    # Linux, where Docker doesn't add that name by itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - .env
+    environment:
+      # Until PUBLIC_URL is set in .env: this machine's address at the port above.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${PORT:-${APP_PORT:-8098}}}
+      PYTHONDONTWRITEBYTECODE: "1"
+    # Hardening: read-only filesystem except data/ and small temporary folders, no
+    # Linux capabilities, no privilege escalation, bounded memory and processes.
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+      - /home/app/.cache:size=64m,uid=${UID:-1000},gid=${GID:-1000},mode=0700
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 256
+    # Keep container logs bounded (they hold sign-in and security lines).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    volumes:
+      # Databases (which hold the household profiles, loans and sorting rules),
+      # the generated dashboard and the reviews.
+      - ./data:/app/data

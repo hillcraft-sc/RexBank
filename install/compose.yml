@@ -1,0 +1,57 @@
+# RexBank, ready-made. Put this file in an empty folder and run:
+#
+#     docker compose up -d
+#     docker compose logs        # the "first-run setup" link creates your account
+#
+# That's all it needs: the app makes its own keys on the first start (kept with its data). It is then at
+# http://localhost:8098 on this machine. To use it from other devices, give it an HTTPS address: see the
+# install guide (docs/install.md), which also covers the optional settings below.
+#
+# Update later with:   docker compose pull && docker compose up -d
+
+services:
+  finances:
+    image: ${REXBANK_IMAGE:-ghcr.io/hillcraft-sc/rexbank:latest}
+    restart: unless-stopped
+    # Only this machine can reach it until you put HTTPS in front (install guide).
+    ports:
+      - "127.0.0.1:${PORT:-8098}:8000"
+    # Lets the app reach an AI model running on this machine (Ollama, LM Studio) at host.docker.internal, also on
+    # Linux, where Docker doesn't add that name by itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # The address people open it at. Keep the default to try it on this machine; with HTTPS, put that address
+      # in .env as PUBLIC_URL=https://money.example.com
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${PORT:-8098}}
+      # The time zone for daily jobs and log times (a household's own time zone is set in the app).
+      TZ: ${TZ:-UTC}
+      PYTHONDONTWRITEBYTECODE: "1"
+    # Optional settings (bank keys, AI, sign-in through Authentik or Keycloak, alerts, ...) go in a .env file
+    # next to this one (the install guide downloads it, every setting explained); it may be absent.
+    env_file:
+      - path: .env
+        required: false
+    # Hardening: read-only except the data volume and small temporary folders, no Linux capabilities, bounded
+    # memory and processes, bounded logs (they hold sign-in lines).
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+      - /home/app/.cache:size=64m,uid=1000,gid=1000,mode=0700
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    volumes:
+      # Everything the app keeps: its databases, keys, generated pages and reviews. Back it up (install guide).
+      - rexbank-data:/app/data
+
+volumes:
+  rexbank-data:

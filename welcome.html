@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+.lead { color: var(--text-secondary); margin: 0 0 18px; }
+.err { color: var(--critical); }
+.ok { color: var(--positive, inherit); }
+[hidden] { display: none !important; }
+.invite { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--border); }
+.invite:first-child { border-top: 0; padding-top: 0; }
+.invite .what { flex: 1; min-width: 12em; }
+.actions { margin-top: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+label { display: block; margin: 14px 0 6px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <span class="brand"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</span>
+  <nav aria-label="Main"><a href="/auth/logout">Sign out</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="pagetitle"><h1 id="title">Welcome</h1></div>
+  <p class="lead" id="lead">You're signed in, but you aren't part of a household on this server yet.</p>
+  <section class="card" id="invites-card" hidden>
+    <h2>Invitations</h2>
+    <div id="invites"></div>
+  </section>
+  <section class="card" id="start-card" hidden>
+    <h2>Start your own household</h2>
+    <p class="sub">A new, empty household that only you can see until you invite someone to share it. Add your accounts from a file, through an open-banking connection, or try the demo data.</p>
+    <label for="start-name">Name</label><input type="text" id="start-name" maxlength="60">
+    <div class="actions"><button class="primary" id="start-go" type="button">Start a household</button></div>
+  </section>
+  <section class="card" id="ask-card" hidden>
+    <h2>How to get in</h2>
+    <p class="sub">Households on this server are by invitation. Ask the person who runs it, or someone in the household you'd like to share, to invite this email address: <b id="my-email"></b>. Then open the link they send you, or sign in again.</p>
+  </section>
+  <section class="card" id="admin-card" hidden>
+    <h2>This server</h2>
+    <p class="sub">You're one of the people who run this server: start households for people, and choose who can sign up.</p>
+    <div class="actions"><a class="btn" href="/admin">Households and people</a></div>
+  </section>
+  <p id="msg" role="status"></p>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  // Switched, joined or started a household: other open tabs of this browser reload to show it.
+  if (typeof data.current === "number" && "BroadcastChannel" in window) new BroadcastChannel("household").postMessage(data.current);
+  return data;
+}
+const say = (text, cls) => { $("msg").textContent = text; $("msg").className = cls || ""; };
+const ROLE = { owner: "an owner", member: "a member", viewer: "a viewer" };
+function render(v) {
+  if (v.households.length) {
+    $("title").textContent = "Your households";
+    $("lead").textContent = "You're in " + v.households.length + (v.households.length === 1 ? " household" : " households") + ". Open one, or answer an invitation.";
+    const card = $("invites-card");
+    card.hidden = false;
+  }
+  const host = $("invites");
+  host.replaceChildren();
+  for (const h of v.households) {
+    const row = el("div", "invite");
+    row.append(el("span", "what", `${h.name} (you're ${ROLE[h.role] || h.role})`));
+    const open = el("button", "primary", "Open"); open.type = "button";
+    open.addEventListener("click", async () => { try { await api("/api/households/switch", { id: h.id }); location.href = "/"; } catch (e) { say(e.message, "err"); } });
+    row.append(open);
+    host.append(row);
+  }
+  for (const i of v.invitations) {
+    const row = el("div", "invite");
+    row.append(el("span", "what", i.kind === "new" ? "You're invited to start a household of your own here."
+      : `You're invited to join ${i.household} as ${ROLE[i.role] || i.role}.`));
+    const yes = el("button", "primary", i.kind === "new" ? "Start it" : "Join"); yes.type = "button";
+    yes.addEventListener("click", async () => {
+      try { await api("/api/households/accept", { kind: i.kind, household_id: i.household_id }); location.href = "/"; }
+      catch (e) { say(e.message, "err"); }
+    });
+    const no = el("button", "", "No thanks"); no.type = "button";
+    no.addEventListener("click", async () => { try { render(await api("/api/households/decline", { kind: i.kind, household_id: i.household_id })); } catch (e) { say(e.message, "err"); } });
+    row.append(yes, no);
+    host.append(row);
+  }
+  $("invites-card").hidden = !(v.households.length || v.invitations.length);
+  $("start-card").hidden = !v.can_start;
+  $("ask-card").hidden = v.can_start || v.invitations.length > 0 || v.households.length > 0;
+  $("admin-card").hidden = !v.admin;
+}
+$("start-go").addEventListener("click", async () => {
+  try { await api("/api/households/start", { name: $("start-name").value }); location.href = "/setup"; }
+  catch (e) { say(e.message, "err"); }
+});
+$("my-email").textContent = (SESSION && SESSION.email) || "your email address";
+api("/api/households").then(render).catch((e) => say("Couldn't load: " + e.message, "err"));
+</script>
+</body>
+</html>

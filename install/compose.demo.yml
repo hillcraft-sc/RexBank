@@ -1,0 +1,36 @@
+# A public demo of RexBank: the sample household with made-up data, one shared sign-in (see docs/demo.md).
+# Nothing real ever goes in it: its data folder is temporary, and it quits and starts again every night with
+# fresh sample data. Run it on its own (not next to your real RexBank), with its own folder and .env:
+#
+#     docker compose -f compose.demo.yml up -d
+#
+# Behind an HTTPS address, set PUBLIC_URL in .env, and TRUSTED_PROXY_HEADER if a proxy sets the visitor's address.
+
+services:
+  demo:
+    image: ${REXBANK_IMAGE:-ghcr.io/hillcraft-sc/rexbank:latest}
+    restart: always          # the nightly reset quits the app; this starts it again
+    ports:
+      - "127.0.0.1:${PORT:-8099}:8000"
+    environment:
+      DEMO_MODE: "1"
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${PORT:-8099}}
+      TZ: ${TZ:-UTC}
+      TRUSTED_PROXY_HEADER: ${TRUSTED_PROXY_HEADER:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /home/app/.cache:size=64m,uid=1000,gid=1000,mode=0700
+      - /app/data:size=256m,uid=1000,gid=1000,mode=0700   # temporary: gone at every restart
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    pids_limit: 200
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"

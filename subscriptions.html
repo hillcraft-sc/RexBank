@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscriptions · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+[hidden] { display: none !important; }
+.lead { color: var(--text-secondary); margin: 0 0 16px; }
+.err { color: var(--critical); }
+.totals { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 6px; }
+.totals b { font-size: 22px; display: block; }
+.sub-row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 14px 0; border-top: 1px solid var(--border); }
+.sub-row:first-child { border-top: 0; padding-top: 4px; }
+.sub-row .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.sub-row .top h3 { margin: 0; font-size: 16px; }
+.sub-row .amt { margin-left: auto; font-weight: 650; }
+.sub-row .facts { color: var(--text-secondary); font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+.sub-row .bank { font-size: 14px; margin: 0; }
+.sub-row .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 14px; }
+label { display: block; margin: 14px 0 6px; }
+label.check { display: flex; gap: 8px; align-items: center; margin-top: 22px; }
+.actions { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.found { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.found b { min-width: 140px; }
+.found .meta { flex: 1; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</a>
+  <nav aria-label="Main"><a href="/">Back to the dashboard</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="pagetitle"><h1>Subscriptions</h1></div>
+  <div class="subtabs" role="tablist" aria-label="Subscription views" id="views"></div>
+  <div data-view="list">
+  <p class="lead">Everything you pay for on a schedule: streaming, a phone plan, lawn care, a gym. You keep the list; your bank data is used to check it, so you can see what is still charging, what changed price, and what you cancelled that still bills you.</p>
+  <section class="card"><div class="totals" id="totals"></div><p class="sub" id="totals-note"></p></section>
+  <section class="card"><div id="list"></div></section>
+  <section class="card" id="ended-card" hidden>
+    <details><summary><b id="ended-title">Ended</b></summary><div id="ended"></div></details>
+  </section>
+  <section class="card" id="found-card" hidden>
+    <h2>Found in your bank data</h2>
+    <p class="sub">These repeat in your bank data and have no entry yet. Add the ones that are subscriptions; nothing is added for you.</p>
+    <div id="found"></div>
+  </section>
+  </div>
+  <div data-view="edit" hidden>
+  <section class="card" id="form-card">
+    <h2 id="form-title">Add a subscription</h2>
+    <div class="grid">
+      <div><label for="f-name">Name</label><input type="text" id="f-name" maxlength="60" placeholder="e.g. Streaming plan, Lawn care"></div>
+      <div><label for="f-category">Kind (optional)</label><input type="text" id="f-category" maxlength="40" placeholder="e.g. Streaming, Home, Phone"></div>
+      <div><label for="f-amount">Amount each time</label><input type="number" id="f-amount" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="f-cadence">How often it bills</label><select id="f-cadence"></select></div>
+      <div><label for="f-from">Bought from</label><input type="text" id="f-from" maxlength="60" placeholder="Apple, Google, a carrier, the company itself"></div>
+      <div><label for="f-email">Email used</label><input type="text" id="f-email" maxlength="120" placeholder="alex@example.com"></div>
+      <div><label for="f-started">Started</label><input type="date" id="f-started"></div>
+      <div><label for="f-renews">Renews on</label><input type="date" id="f-renews"></div>
+      <div><label for="f-ends">Ends on</label><input type="date" id="f-ends"></div>
+      <div><label for="f-review">Ask me whether I still need it</label><select id="f-review"></select></div>
+      <div><label for="f-match">Text on the bank statement (optional)</label><input type="text" id="f-match" maxlength="60" placeholder="Leave empty to use the name"></div>
+      <div><label for="f-url">Manage or cancel link (optional)</label><input type="url" id="f-url" maxlength="300" placeholder="https://"></div>
+    </div>
+    <label for="f-desc">What it is for</label><input type="text" id="f-desc" maxlength="300">
+    <label for="f-notes">Notes</label><textarea id="f-notes" rows="3" maxlength="1000"></textarea>
+    <label class="check"><input type="checkbox" id="f-auto" checked>It renews by itself</label>
+    <div class="actions"><button class="primary" id="f-save" type="button">Save</button><button id="f-cancel" type="button">Clear the form</button><span id="f-msg" role="status"></span></div>
+  </section>
+  </div>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+const goTo = initViews([["list", "Your list"], ["edit", "Add or change"]]);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const money = (x) => new Intl.NumberFormat("{{LOCALE}}", { style: "currency", currency: "{{CURRENCY}}" }).format(x);
+const canEdit = !(SESSION && SESSION.role === "viewer");
+const CADENCE = { weekly: "every week", monthly: "every month", quarterly: "every 3 months", yearly: "every year" };
+const REVIEW = { 1: "every month", 3: "every 3 months", 6: "every 6 months", 12: "every year" };
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const say = (id, text, cls) => { $(id).textContent = text; $(id).className = cls || ""; };
+const day = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("{{LOCALE}}", { year: "numeric", month: "short", day: "numeric" });
+let V = null, editing = null;
+
+for (const [v, t] of Object.entries(CADENCE)) { const o = el("option", "", t); o.value = v; $("f-cadence").append(o); }
+for (const [v, t] of Object.entries(REVIEW)) { const o = el("option", "", t); o.value = v; $("f-review").append(o); }
+$("f-cadence").value = "monthly"; $("f-review").value = "6";
+
+function bankLine(e) {
+  const p = el("p", "bank");
+  const badge = (text, cls) => { const b = el("span", "badge" + (cls ? " " + cls : ""), text); return b; };
+  if (e.state === "seen") p.append(badge("Seen in your bank", "ok"), document.createTextNode(` Last charge ${day(e.last_charge)}, ${money(e.last_amount)}.`));
+  else if (e.state === "not_seen") p.append(badge("Not seen lately", "bad"), document.createTextNode(` Last charge ${day(e.last_charge)}. Still using it, or did it stop?`));
+  else if (e.state === "still_charging") p.append(badge("Cancelled, but still charging", "bad"), document.createTextNode(` ${money(e.last_amount)} on ${day(e.last_charge)}. Check with ${e.purchased_from || "the company"}.`));
+  else if (e.state === "unknown" && e.status === "active") p.append(badge("Not in your bank data"), document.createTextNode(" No matching charge found. Paid in cash, from an account that isn't linked, or the name differs: set the statement text under Add or change."));
+  if (e.price_change && e.state !== "still_charging") p.append(" ", badge((e.price_change > 0 ? "Up " : "Down ") + money(Math.abs(e.price_change)), "bad"));
+  return p;
+}
+
+function entryRow(e) {
+  const row = el("div", "sub-row");
+  const top = el("div", "top");
+  top.append(el("h3", "", e.name));
+  if (e.category) top.append(el("span", "badge", e.category));
+  if (e.status === "paused") top.append(el("span", "badge", "Paused"));
+  if (e.review_due) top.append(el("span", "badge busy", "Time to review"));
+  if (e.amount != null) top.append(el("span", "amt", `${money(e.amount)} ${CADENCE[e.cadence]}`));
+  row.append(top);
+  const bits = [];
+  if (e.description) bits.push(e.description);
+  if (e.purchased_from) bits.push("Bought from " + e.purchased_from);
+  if (e.email_used) bits.push("Email " + e.email_used);
+  if (e.started_on) bits.push("Since " + day(e.started_on));
+  if (e.renews_on && e.status === "active") bits.push((e.auto_renews ? "Renews " : "Renews, if you renew it, ") + day(e.renews_on));
+  if (e.ends_on) bits.push((e.status === "cancelled" ? "Ended " : "Ends ") + day(e.ends_on));
+  if (bits.length) row.append(el("p", "facts", bits.join(" · ")));
+  if (e.notes) row.append(el("p", "facts", e.notes));
+  row.append(bankLine(e));
+  if (e.status === "active") row.append(el("p", "meta", e.last_reviewed_on ? `Last reviewed ${day(e.last_reviewed_on)}. Next review ${day(e.next_review)}.` : `Not reviewed yet. Next review ${day(e.next_review)}.`));
+  const btns = el("div", "btns");
+  const act = (label, fn, primary) => { const b = el("button", primary ? "primary" : "", label); b.type = "button"; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (err) { say("f-msg", err.message, "err"); } b.disabled = false; }; btns.append(b); };
+  if (e.url) { const a = el("a", "btn", "Manage or cancel"); a.href = e.url; a.target = "_blank"; a.rel = "noopener noreferrer"; btns.append(a); }
+  if (canEdit) {
+    if (e.status === "active") act("Still using it", async () => render(await api("/api/subscriptions/reviewed", { id: e.id })), e.review_due);
+    if (e.status === "active") act("I cancelled it", async () => render(await api("/api/subscriptions/status", { id: e.id, status: "cancelled" })));
+    if (e.status === "active") act("Pause", async () => render(await api("/api/subscriptions/status", { id: e.id, status: "paused" })));
+    if (e.status === "paused") act("Resume", async () => render(await api("/api/subscriptions/status", { id: e.id, status: "active" })));
+    act("Edit", async () => fill(e));
+  }
+  row.append(btns);
+  return row;
+}
+
+function render(view) {
+  V = view;
+  const live = view.entries.filter((e) => e.status !== "cancelled"), ended = view.entries.filter((e) => e.status === "cancelled");
+  $("totals").replaceChildren(
+    ...[["Active", String(view.totals.active)], ["Per month", money(view.totals.per_month)], ["Per year", money(view.totals.per_year)]]
+      .map(([k, v]) => { const d = el("div"); d.append(el("b", "", v), el("span", "meta", k)); return d; }));
+  $("totals-note").textContent = "Totals count active entries that have an amount. Paused and ended ones are left out.";
+  const list = $("list");
+  list.replaceChildren(...(live.length ? live.map(entryRow) : [el("p", "sub", canEdit ? "Nothing here yet. Add the first one under “Add or change”, or add one of the charges found in your bank data below." : "Nothing here yet.")]));
+  $("ended-card").hidden = !ended.length;
+  $("ended-title").textContent = `Ended (${ended.length})`;
+  $("ended").replaceChildren(...ended.map(entryRow));
+  $("found-card").hidden = !view.missing.length;
+  $("found").replaceChildren(...view.missing.map((m) => {
+    const d = el("div", "found");
+    d.append(el("b", "", m.name), el("span", "meta", `About ${money(m.amount)} ${CADENCE[m.cadence]}, last on ${day(m.last_charge)}`));
+    if (canEdit) { const b = el("button", "", "Add to my list"); b.type = "button"; b.onclick = () => { fill({ name: m.name, amount: m.amount, cadence: m.cadence, started_on: m.started_on, match: m.name }, true); goTo("edit"); }; d.append(b); }
+    return d;
+  }));
+  $("form-card").hidden = !canEdit;
+}
+
+const FIELDS = { name: "f-name", category: "f-category", amount: "f-amount", cadence: "f-cadence", purchased_from: "f-from", email_used: "f-email", started_on: "f-started", renews_on: "f-renews", ends_on: "f-ends", match: "f-match", url: "f-url", description: "f-desc", notes: "f-notes" };
+function fill(e, isNew) {
+  editing = isNew ? null : e.id;
+  for (const [k, id] of Object.entries(FIELDS)) $(id).value = e[k] == null ? "" : e[k];
+  if (!e.cadence) $("f-cadence").value = "monthly";
+  $("f-review").value = String(e.review_months || 6);
+  $("f-auto").checked = e.auto_renews !== false;
+  $("form-title").textContent = editing ? "Change " + e.name : "Add a subscription";
+  say("f-msg", "");
+  goTo("edit");
+}
+$("f-cancel").onclick = () => fill({}, true);
+$("f-save").onclick = async () => {
+  const body = { id: editing, review_months: Number($("f-review").value), auto_renews: $("f-auto").checked };
+  for (const [k, id] of Object.entries(FIELDS)) body[k] = $(id).value;
+  $("f-save").disabled = true;
+  try {
+    const wasEditing = editing != null;
+    render(await api("/api/subscriptions/save", body));
+    fill({}, true); say("f-msg", wasEditing ? "Saved." : "Added.", "ok");
+    goTo("list");
+  } catch (e) { say("f-msg", e.message, "err"); }
+  $("f-save").disabled = false;
+};
+api("/api/subscriptions").then(render).catch((e) => { $("list").replaceChildren(el("p", "err", "Couldn't load: " + e.message)); });
+</script>
+</body>
+</html>

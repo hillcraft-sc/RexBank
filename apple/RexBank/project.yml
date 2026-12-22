@@ -1,0 +1,77 @@
+name: RexBank
+options:
+  bundleIdPrefix: app.rexbank
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    # The build number (CURRENT_PROJECT_VERSION) is in Config.xcconfig, so Local.xcconfig can raise it per upload.
+    PRODUCT_BUNDLE_IDENTIFIER: app.rexbank.RexBank
+    CODE_SIGN_STYLE: Automatic
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+packages:
+  RexBankKit:
+    path: ../RexBankKit
+targets:
+  RexBank:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources: [Sources, Resources]
+    dependencies:
+      - package: RexBankKit
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: RexBank
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.finance
+        INFOPLIST_KEY_NSCameraUsageDescription: RexBank uses the camera only to scan the QR code that connects this app to your server.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: RexBank uses Face ID to keep your balances private when the app lock is on.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        ENABLE_HARDENED_RUNTIME: YES
+        "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphone*]": "$(inherited) $(REXBANK_FK_FLAG_$(REXBANK_FINANCEKIT))"
+        # CODE_SIGN_ENTITLEMENTS is in Config.xcconfig: it depends on whether a developer team is set.
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Only the encryption built into iOS and macOS (HTTPS, the Keychain): exempt, so App Store Connect
+        # doesn't ask about export compliance on every upload.
+        ITSAppUsesNonExemptEncryption: false
+        # Shown in the system's permission sheet if the person switches on Wallet (FinanceKit; see Config.xcconfig).
+        NSFinancialDataUsageDescription: RexBank reads your Apple Card, Apple Cash and Savings accounts and their transactions from Wallet, only if you switch this on, and sends them to your own server. It never moves money and shares them with no one else.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.rexbank.pair
+            CFBundleURLSchemes: [rexbank]
+        # http is allowed only for this computer and the local network (trying it out); everything else must be https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+  RexBankUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS, macOS]
+    sources: [UITests]
+    dependencies:
+      - target: RexBank
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.rexbank.RexBankUITests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  RexBank:
+    build:
+      targets:
+        RexBank: all
+        RexBankUITests: [test]
+    test:
+      targets: [RexBankUITests]

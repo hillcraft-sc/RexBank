@@ -1,0 +1,26 @@
+// Shared build settings. Put your own in Local.xcconfig (ignored by git), for example:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   PRODUCT_BUNDLE_IDENTIFIER = com.yourname.rexbank
+// The build number. App Store Connect wants a higher one for every upload: raise it in Local.xcconfig, or pass
+// CURRENT_PROJECT_VERSION=... to xcodebuild (README, "TestFlight").
+CURRENT_PROJECT_VERSION = 7
+#include? "Local.xcconfig"
+
+// Entitlements: with a developer team, the file that adds the keychain access group (the Mac app's sign-in then
+// lives in the data-protection keychain and macOS stops asking for its password after each build); without one,
+// the plain file, because an unsigned build can't carry that entitlement.
+REXBANK_TEAM_OR_NONE = $(DEVELOPMENT_TEAM:default=none)
+REXBANK_ENTITLEMENTS_none = Resources/RexBank.entitlements
+CODE_SIGN_ENTITLEMENTS = $(REXBANK_ENTITLEMENTS_$(REXBANK_TEAM_OR_NONE):default=Resources/RexBank-team.entitlements)
+
+// Apple Card, Cash and Savings from Wallet (FinanceKit). Off by default, because the system stops an app that asks
+// for FinanceKit without Apple's entitlement, which Apple grants per developer account on request. Once granted,
+// and the App ID has the FinanceKit capability, add to Local.xcconfig:
+REXBANK_FINANCEKIT = YES
+// That compiles the Wallet code into the iPhone app and signs it with the entitlement. The Mac app never carries it.
+// Builds without it behave exactly as before: Apple Card comes in from its CSV statement.
+REXBANK_FK_FLAG_YES = REXBANK_FINANCEKIT
+REXBANK_TEAM_ENT_YES = Resources/RexBank-team-financekit.entitlements
+REXBANK_TEAM_ENT_NO = Resources/RexBank-team.entitlements
+// (project.yml adds REXBANK_FK_FLAG_$(REXBANK_FINANCEKIT) to the Swift compilation conditions for iOS.)
+CODE_SIGN_ENTITLEMENTS[sdk=iphone*] = $(REXBANK_ENTITLEMENTS_$(REXBANK_TEAM_OR_NONE):default=$(REXBANK_TEAM_ENT_$(REXBANK_FINANCEKIT):default=Resources/RexBank-team.entitlements))

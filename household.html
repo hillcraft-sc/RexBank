@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+[hidden] { display: none !important; }
+.lead { color: var(--text-secondary); margin: 0 0 16px; }
+.err { color: var(--critical); font-weight: 600; font-size: 13px; }
+.setting textarea { min-height: 80px; resize: vertical; }
+.setting .pair { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.setting .pair label { flex: 1 1 160px; }
+label.small { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+#main label.small > input, #main label.small > select { display: block; width: 100%; max-width: none; margin-top: 4px; font-weight: 400; }
+#main .savebar { margin-top: 16px; }
+.block { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 12px; padding: 12px 0; border-top: 1px solid var(--border); align-items: end; }
+.block:first-child { border-top: 0; padding-top: 0; }
+.block .wide { grid-column: 1 / -1; }
+.block .rm { justify-self: start; }
+.names input { display: block; width: 100%; max-width: 320px; margin-bottom: 8px; }
+ul.tracked { list-style: none; margin: 0 0 12px; padding: 0; }
+ul.tracked li { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+ul.tracked li span { color: var(--text-secondary); }
+ul.tracked li.add { border: 0; }
+.goal-link { margin: 8px 0 0; font-size: 13px; color: var(--text-secondary); }
+a.inline { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+a.inline:hover { text-decoration: underline; }
+label.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text-primary); }
+label.check input { margin-top: 3px; flex: none; }
+.person h2 { display: flex; align-items: center; gap: 4px; }
+.person .meta { margin: -8px 0 12px; }
+.entry { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--border); }
+.entry:first-child { border-top: 0; }
+.entry > div { flex: 1; min-width: 0; }
+.entry p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.adder { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 10px 12px; margin-top: 16px; }
+.adder .wide { grid-column: 1 / -1; }
+@media (max-width: 600px) { .adder { grid-template-columns: minmax(0, 1fr); } }
+/* Who can sign in (moved here from the People page) */
+#signin label { display: block; margin: 14px 0 6px; }
+#signin .acct {display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+#signin .acct:first-child {border-top: 0; padding-top: 0; }
+#signin .acct .avatar {width: 36px; height: 36px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; }
+#signin .acct .who {flex: 1; min-width: 0; }
+#signin .acct .who b {display: block; }
+#signin .acct .who span {display: block; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+#signin .acct select {width: auto; flex: none; }
+#signin .acct .you {color: var(--text-muted); font-size: 13px; flex: none; }
+#signin .pending {color: var(--text-secondary); font-size: 13px; margin: 12px 0 0; }
+#signin label {display: block; margin: 14px 0 6px; }
+#signin #inv-role {width: auto; max-width: 100%; }
+#signin .actions {margin-top: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 560px) { #signin .acct { flex-wrap: wrap; } #signin .acct .who { flex-basis: calc(100% - 48px); } #signin .acct select { margin-left: 48px; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</a>
+  <nav aria-label="Main"><a href="/">Back to the dashboard</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="pagetitle"><h1>Household</h1></div>
+  <p class="lead">What the bank data can't say. Everyone who signs in sees the same page, and the Ask tab, the tips and the monthly review all use all of it, whoever is asking.</p>
+  <div class="subtabs" role="tablist" aria-label="Household views" id="views"></div>
+  <p class="err" id="load-err" role="alert" hidden></p>
+
+  <section class="card" data-view="household" hidden>
+    <h2>Your household</h2>
+    <p class="sub" id="h-updated"></p>
+    <div class="setting">
+      <div><h3>Goals</h3><p>Goals with an amount are tracked on the Goals tab, which shows how they're going. Goals without a number yet go in the box, most important first. The advisor reads both.</p></div>
+      <div class="field">
+        <ul class="tracked" id="h-tracked"></ul>
+        <label class="small" for="h-goals">Goals without a number yet, one per line</label>
+        <textarea id="h-goals" placeholder="e.g. Help with the children's university costs"></textarea>
+      </div>
+    </div>
+    <div class="setting">
+      <div><h3>How your accounts are used</h3><p>So ordinary things aren't flagged as problems. One per line.</p></div>
+      <div class="field"><textarea id="h-context" aria-label="How your accounts are used, one per line" placeholder="e.g. Friends pay us back through Venmo for shared dinners."></textarea></div>
+    </div>
+    <div class="setting">
+      <div><h3>Changes coming up</h3><p>When a payment is about to end, the advisor says where that money could go next.</p></div>
+      <div class="field"><textarea id="h-upcoming" aria-label="Changes coming up, one per line" placeholder="e.g. The car loan is paid off in March"></textarea></div>
+    </div>
+    <div class="setting">
+      <div><h3>Open questions</h3><p>Things you still need to find out. The monthly review asks about them until you remove them.</p></div>
+      <div class="field"><textarea id="h-open" aria-label="Open questions, one per line" placeholder="e.g. Find out whether the new job offers an HSA"></textarea></div>
+    </div>
+    <div class="setting">
+      <div><h3>Using savings</h3><p>Some households count any month that needed money moved from savings as a month that didn't pay for itself. Others save up on purpose and spend it later.</p></div>
+      <div class="field"><label class="check"><input type="checkbox" id="h-savings-rule"> A month that moved money from savings into checking didn't pay for itself</label></div>
+    </div>
+    <div class="setting">
+      <div><h3>Home value</h3><p>Counted in your net worth. Leave it empty if you rent. A value older than about three months is shown as possibly out of date.</p></div>
+      <div class="field pair">
+        <label class="small">Estimated value<input type="number" id="h-home" min="0" step="1000"></label>
+        <label class="small">Looked up on<input type="date" id="h-home-asof"></label>
+      </div>
+    </div>
+    <div class="setting">
+      <div><h3>Cards with the annual fee removed</h3><p>If a card was switched to a no-fee version, only fees charged after that date are counted.</p></div>
+      <div class="field"><div id="h-fees"></div><button type="button" id="h-fee-add" data-edit>Add a card</button></div>
+    </div>
+    <div class="savebar" data-edit><button type="button" class="primary" id="h-save">Save</button><span class="saved" id="h-msg" role="status"></span></div>
+  </section>
+
+  <div data-view="members" hidden>
+    <section class="card">
+      <h2>Who's in the household</h2>
+      <div class="setting">
+        <div><h3>First names</h3><p>They show who spent what, and the advisor uses them. Just you? Keep one name. Cardholders found on your cards are added on their own.</p></div>
+        <div class="field">
+          <div class="names" id="names"></div>
+          <button type="button" id="add-name" data-edit>Add a person</button>
+          <div class="savebar" data-edit><button type="button" class="primary" id="names-save">Save</button><span class="saved" id="names-msg" role="status"></span></div>
+        </div>
+      </div>
+    </section>
+    <div id="signin">
+    <p class="lead">Who can open <b id="house-name">this household</b> in the app. <b>Owners</b> can do everything, including managing people. <b>Members</b> can do everything else. <b>Viewers</b> can look but not change anything. Other households on this server never see any of it.</p>
+    <section class="card"><h2>Who can sign in</h2><div id="accounts"></div></section>
+    <section class="card">
+    <h2>Invite someone</h2>
+    <p class="sub" id="inv-how">You'll get a link to send them (by message or email; it works once, for 48 hours). Opening it, they choose a password and set up an authenticator app, and they're in. If they already have an account here, they open the link while signed in and tap Accept.</p>
+    <label for="inv-email">Email</label><input type="email" id="inv-email" maxlength="200">
+    <label for="inv-name">First name</label><input type="text" id="inv-name" maxlength="40">
+    <label for="inv-role">Can</label><select id="inv-role"><option value="member">Do everything except manage people (member)</option><option value="viewer">Look but not change (viewer)</option><option value="owner">Do everything (owner)</option></select>
+    <div class="actions"><button class="primary" id="inv-go" type="button">Invite</button><span id="inv-msg" role="status"></span></div>
+    <p id="inv-link" class="sub"></p>
+  </section>
+    </div>
+  </div>
+  <div data-view="profiles" hidden>
+    <p class="lead">One profile for each person. Everyone can read them all; a profile can be changed by that person or by an owner.</p>
+    <div id="people"></div>
+  </div>
+  <section class="card" data-view="loans" hidden>
+    <h2>Loans</h2>
+    <p class="sub">Loans your bank doesn't fully describe. Each one gets a payoff date, a “what if we paid extra” table and a place in your net worth on the Net worth and debt tab, and you can track paying it off as a goal on the Goals tab. The monthly payment is worked out from your transactions.</p>
+    <div id="loans"></div>
+    <button type="button" id="loan-add" data-edit>Add a loan</button>
+    <div class="savebar" data-edit><button type="button" class="primary" id="loans-save">Save loans</button><span class="saved" id="loans-msg" role="status"></span></div>
+  </section>
+
+  <section class="card" data-view="advice" hidden>
+    <h2>Advice we've already handled</h2>
+    <p class="sub">Decisions on past advice, so it isn't repeated. The Ask tab adds to it when you click “Log it”, and you can add or remove entries here.</p>
+    <div id="advice"></div>
+    <div class="adder" data-edit>
+      <label class="small">Decision<select id="a-decision"></select></label>
+      <label class="small">The advice<input type="text" id="a-rec" maxlength="2000" placeholder="e.g. Refinance the mortgage"></label>
+      <label class="small wide">Note (optional)<input type="text" id="a-note" maxlength="300" placeholder="e.g. Our rate is already below any offer"></label>
+    </div>
+    <div class="savebar" data-edit><button type="button" class="primary" id="a-add">Add to the log</button><span class="saved" id="a-msg" role="status"></span></div>
+  </section>
+
+  <section class="card" data-view="rules" hidden>
+    <h2>How we count things</h2>
+    <p class="sub">Facts that decide how transactions are counted. Names are matched against the transaction's description, in any capitals. Each person's employers and work cards are on their profile.</p>
+    <div class="setting">
+      <div><h3>Loan payees</h3><p>Payees the bank calls transfers that are really loan payments. One per line.</p></div>
+      <div class="field"><textarea id="r-payees" aria-label="Loan payees, one per line" placeholder="e.g. ACME CREDIT UNION"></textarea></div>
+    </div>
+    <div class="setting">
+      <div><h3>Merchants in the wrong category</h3><p>Every transaction from that merchant goes to the category you choose.</p></div>
+      <div class="field"><div id="r-groups"></div><button type="button" id="r-group-add" data-edit>Add a merchant</button></div>
+    </div>
+    <div class="setting">
+      <div><h3>Shared bills paid back</h3><p>Money others pay you back for a shared bill, always the same amounts. It is taken off that bill's category.</p></div>
+      <div class="field"><div id="r-shares"></div><button type="button" id="r-share-add" data-edit>Add a shared bill</button></div>
+    </div>
+    <div class="setting">
+      <div><h3>Rewards cards</h3><p>To estimate what a card earned last year against its fee. Bonus categories: the category code from the Transactions tab, the percent back and, if there is one, the yearly cap, separated by semicolons.</p></div>
+      <div class="field"><div id="r-cards"></div><button type="button" id="r-card-add" data-edit>Add a card</button></div>
+    </div>
+    <div class="setting">
+      <div><h3>Payment apps</h3><p>Apps where money you receive is someone paying you back. One per line.</p></div>
+      <div class="field"><textarea id="r-p2p" aria-label="Payment apps, one per line"></textarea></div>
+    </div>
+    <div class="savebar" data-edit><button type="button" class="primary" id="r-save">Save rules</button><span class="saved" id="r-msg" role="status"></span></div>
+  </section>
+  <datalist id="categories"></datalist>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+initViews([["members", "Members"], ["profiles", "Each person"], ["household", "Goals and plans"], ["loans", "Loans"], ["rules", "How we count things"], ["advice", "Advice we've already handled"]]);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const say = (id, text, cls) => { $(id).textContent = text; $(id).className = cls || "saved"; };
+const lines = (list) => (list || []).join("\n");
+const when = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
+let V = null;
+
+// One labelled input. spec: { key, label, type, options, list, placeholder, wide, step }
+function input(spec, value) {
+  const lab = el("label", "small" + (spec.wide ? " wide" : ""), spec.label);
+  let f;
+  if (spec.options) {
+    f = el("select");
+    for (const [v, t] of spec.options) { const o = el("option", "", t); o.value = v; f.append(o); }
+  } else {
+    f = el("input"); f.type = spec.type || "text";
+    if (spec.list) f.setAttribute("list", spec.list);
+    if (spec.step) f.step = spec.step;
+    if (spec.type === "number") f.min = "0";
+  }
+  if (spec.placeholder) f.placeholder = spec.placeholder;
+  f.value = value == null || value === "" ? (spec.fallback || "") : value;
+  f.dataset.key = spec.key;
+  lab.append(f);
+  return lab;
+}
+// A list of blocks, one per item, each with the same fields and a Remove button.
+function rows(host, specs, items, removeLabel) {
+  host.replaceChildren();
+  const add = (item) => {
+    const b = el("div", "block");
+    for (const s of specs) b.append(input(s, item[s.key]));
+    const rm = el("button", "rm", removeLabel); rm.type = "button"; rm.dataset.edit = "";
+    rm.addEventListener("click", () => { b.remove(); if (!host.children.length) host.append(empty()); });
+    b.append(rm);
+    host.querySelector(".none")?.remove();
+    host.append(b);
+    return b;
+  };
+  const empty = () => el("p", "sub none", "None yet.");
+  for (const it of items) add(it);
+  if (!items.length) host.append(empty());
+  return {
+    add: () => { const b = add({}); b.querySelector("input,select")?.focus(); lock(b); },
+    get: () => [...host.querySelectorAll(".block")].map((b) => Object.fromEntries([...b.querySelectorAll("[data-key]")].map((f) => [f.dataset.key, f.value.trim()]))),
+  };
+}
+// View-only people can read everything and change nothing.
+function lock(root, editable = V && V.can_edit) {
+  for (const f of root.querySelectorAll("input, select, textarea")) f.disabled = !editable;
+  for (const b of root.querySelectorAll("[data-edit]")) b.hidden = !editable;
+}
+
+let fees, loans, groups, shares, cards;
+// Links to the dashboard's tabs open in the whole window, even when this page is shown inside the dashboard.
+const tabLink = (hash, text) => { const a = el("a", "inline", text); a.href = "/#" + hash; a.target = "_top"; return a; };
+// The goals tracked on the Goals tab for one owner (null = the household), each with what it is for.
+function trackedList(host, list, emptyText) {
+  host.replaceChildren(...list.map((g) => { const li = el("li", "", g.name + " "); li.append(el("span", "", "· " + g.kind_label.toLowerCase() + ": " + g.what)); return li; }));
+  const add = el("li", "add"); add.append(list.length ? "" : emptyText + " ", tabLink("goals", list.length ? "Change them on the Goals tab" : "Add one on the Goals tab"));
+  host.append(add);
+}
+function render(view) {
+  V = view;
+  $("categories").replaceChildren(...view.categories.map((c) => { const o = el("option"); o.value = c; return o; }));
+  // Household
+  const h = view.household;
+  $("h-updated").textContent = view.household_updated ? "Last changed " + when(view.household_updated) + "." : "Nothing saved yet.";
+  trackedList($("h-tracked"), view.tracked_goals.filter((g) => !g.person), "No tracked goals yet.");
+  $("h-goals").value = lines(h.goals); $("h-context").value = lines(h.context);
+  $("h-upcoming").value = lines(h.upcoming_changes); $("h-open").value = lines(h.open_items);
+  $("h-savings-rule").checked = !!h.savings_rule;
+  $("h-home").value = h.home_value ? h.home_value.value : ""; $("h-home-asof").value = h.home_value && h.home_value.as_of || "";
+  fees = rows($("h-fees"), [{ key: "mask", label: "Card's last 4 digits", placeholder: "e.g. 4321" }, { key: "date", label: "Fee removed on", type: "date" }],
+    Object.entries(h.annual_fee_removed || {}).map(([mask, date]) => ({ mask, date })), "Remove");
+  // People
+  const host = $("people"); host.replaceChildren();
+  if (!view.people.length) host.append(el("p", "sub", "Add the people in your household above first."));
+  $("names").replaceChildren();
+  // Nothing saved yet: start from the people already found on the cards, or else the person signed in.
+  const start = view.named.length ? view.named : view.people.length ? view.people.map((p) => p.name) : [((SESSION && SESSION.user) || "").split(" ")[0]];
+  for (const n of start) nameInput(n);
+  lock($("names").closest(".card"));
+  for (const p of view.people) host.append(personCard(p));
+  // Loans
+  loans = rows($("loans"), [
+    { key: "name", label: "Name", placeholder: "e.g. Car loan" },
+    { key: "type", label: "Kind", fallback: "other", options: view.loan_types.map((t) => [t, t[0].toUpperCase() + t.slice(1)]) },
+    { key: "match", label: "Payee in your transactions", placeholder: "e.g. EXAMPLE AUTO FINANCE" },
+    { key: "account_mask", label: "Linked account's last digits", placeholder: "If the bank is linked" },
+    { key: "balance", label: "What you owe now", type: "number", step: "0.01" },
+    { key: "apr", label: "Interest rate (%)", type: "number", step: "0.01" },
+    { key: "escrow", label: "Escrow per payment", type: "number", step: "0.01" },
+    { key: "promo_ends", label: "Low-rate offer ends", type: "date" },
+  ], view.loans, "Remove loan");
+  // Each loan says which pay-off goal covers it (goals are where progress is tracked).
+  [...$("loans").querySelectorAll(".block")].forEach((b, i) => {
+    const loan = view.loans[i]; if (!loan) return;
+    const p = el("p", "goal-link");
+    if (loan.goal) p.append("Pay-off goal: " + loan.goal + ". ", tabLink("goals", "See how it's going"));
+    else p.append("No pay-off goal yet. ", tabLink("goals", "Add one on the Goals tab"), " to track it.");
+    b.querySelector(".rm").before(p);
+  });
+  // Advice we've already handled
+  $("a-decision").replaceChildren(...view.decisions.map((d) => { const o = el("option", "", d[0].toUpperCase() + d.slice(1)); o.value = d; return o; }));
+  const log = $("advice"); log.replaceChildren();
+  if (!view.advice.length) log.append(el("p", "sub", "Nothing logged yet."));
+  for (const e of view.advice) {
+    const row = el("div", "entry"), text = el("div");
+    text.append(el("span", "meta", [when(e.logged_on), e.decision, e.who].filter(Boolean).join(" · ")), el("p", "", e.recommendation));
+    if (e.note) text.append(el("p", "muted", e.note));
+    const rm = el("button", "", "Remove"); rm.type = "button"; rm.dataset.edit = "";
+    rm.setAttribute("aria-label", "Remove: " + e.recommendation);
+    rm.addEventListener("click", async () => { try { render(await api("/api/household/advice/delete", { id: e.id })); } catch (err) { say("a-msg", err.message, "err"); } });
+    row.append(text, rm); log.append(row);
+  }
+  // Rules
+  const r = view.rules;
+  $("r-payees").value = lines(r.loan_payees); $("r-p2p").value = lines(r.p2p_apps);
+  groups = rows($("r-groups"), [{ key: "merchant", label: "Merchant", placeholder: "e.g. SOME TRAVEL SITE" }, { key: "group", label: "Category", list: "categories" }],
+    Object.entries(r.merchant_groups || {}).map(([merchant, group]) => ({ merchant, group })), "Remove");
+  shares = rows($("r-shares"), [{ key: "label", label: "Name", placeholder: "e.g. Streaming plan share" }, { key: "group", label: "Category", list: "categories" },
+    { key: "amounts", label: "Amounts, separated by commas", placeholder: "e.g. 70, 180" }],
+    (r.shared_bill_share || []).map((s) => ({ ...s, amounts: s.amounts.join(", ") })), "Remove");
+  cards = rows($("r-cards"), [{ key: "name", label: "Card name" }, { key: "account", label: "Part of the account's name" },
+    { key: "annual_fee", label: "Annual fee", type: "number" }, { key: "base_rate", label: "Percent back on everything else", type: "number", step: "0.1" },
+    { key: "category", label: "Bonus categories", wide: true, placeholder: "e.g. FOOD_AND_DRINK_GROCERIES 6 6000; TRANSPORTATION_GAS 3" }],
+    (r.card_rewards || []).map((c) => ({ ...c, category: (c.category || []).map((b) => [b.prefix, b.rate, b.cap].filter((x) => x != null).join(" ")).join("; ") })), "Remove card");
+  for (const v of ["household", "loans", "advice", "rules"]) lock(document.querySelector(`[data-view="${v}"]`));
+}
+
+function nameInput(value) {
+  const i = el("input"); i.type = "text"; i.maxLength = 30; i.value = value || ""; i.placeholder = "First name"; i.setAttribute("aria-label", "Person's first name");
+  $("names").append(i); return i;
+}
+
+function personCard(p) {
+  const d = p.data || {};
+  const card = el("section", "card person");
+  const h = el("h2", "", p.name);
+  if (p.you) h.append(el("span", "badge ok", "You"));
+  card.append(h, el("p", "meta", (p.updated ? "Last changed " + when(p.updated) + "." : "Nothing saved yet.")
+    + (p.can_edit ? "" : ` Only ${p.name} or an owner can change it.`)));
+  const area = (key, label, help, ph) => {
+    const s = el("div", "setting"), t = el("div"), f = el("div", "field");
+    t.append(el("h3", "", label), el("p", "", help));
+    const ta = el("textarea"); ta.value = lines(d[key]); ta.dataset.key = key; ta.placeholder = ph || "";
+    ta.setAttribute("aria-label", `${p.name}: ${label}, one per line`);
+    f.append(ta); s.append(t, f); return s;
+  };
+  const pair = (label, help, specs) => {
+    const s = el("div", "setting"), t = el("div"), f = el("div", "field pair");
+    t.append(el("h3", "", label), el("p", "", help));
+    for (const sp of specs) f.append(input(sp, d[sp.key]));
+    s.append(t, f); return s;
+  };
+  const tracked = el("ul", "tracked");
+  trackedList(tracked, V.tracked_goals.filter((g) => g.person === p.name), "No tracked goals of " + p.name + "'s own yet.");
+  const own = area("goals", "Own goals", "Goals that are this person's own. Ones with an amount are tracked on the Goals tab (choose whose goal it is there); the rest go in the box, most important first.", "e.g. Learn to invest");
+  own.querySelector(".field").prepend(tracked);
+  card.append(own,
+    area("notes", "Notes", "Anything the advisor should know about this person's money.", "e.g. Paid every other Friday"),
+    pair("Work and pay", "Pay before tax lets the advisor include retirement savings that come out of pay before the bank sees it.", [
+      { key: "gross_annual_income", label: "Yearly pay before tax", type: "number", step: "1000" },
+      { key: "retirement_contribution_percent", label: "Retirement contribution (% of pay)", type: "number", step: "0.5" },
+      { key: "employer_match", label: "Employer match", placeholder: "e.g. 50% of the first 6%, or none" },
+      { key: "hsa_or_fsa", label: "HSA or FSA", placeholder: "e.g. HSA through work, or none" }]),
+    pair("Retirement", "For the retirement projection on the Goals tab. Savings in retirement accounts that aren't linked here are added to the ones that are.", [
+      { key: "birth_year", label: "Year of birth", type: "number", step: "1" },
+      { key: "retirement_age", label: "Age to retire", type: "number", step: "1" },
+      { key: "retirement_savings_other", label: "Retirement savings not linked here", type: "number", step: "1000" }]),
+    area("retirement_accounts", "Retirement accounts", "Including ones that aren't linked here.", "e.g. Roth IRA at a brokerage"),
+    area("employers", "Employers that pay back work expenses", "Their repayments, and payments to the work cards below, are left out of spending and income.", "e.g. EXAMPLE CORP"),
+    area("work_card_issuers", "Work cards", "Cards used only for work expenses that are paid back.", "e.g. AMEX"));
+  const bar = el("div", "savebar"), save = el("button", "primary", "Save"), msg = el("span", "saved");
+  save.type = "button"; msg.setAttribute("role", "status"); msg.id = "p-msg-" + p.name;
+  bar.dataset.edit = ""; bar.append(save, msg); card.append(bar);
+  save.addEventListener("click", async () => {
+    const profile = Object.fromEntries([...card.querySelectorAll("[data-key]")].map((f) => [f.dataset.key, f.value.trim()]));
+    save.disabled = true;
+    try { render(await api("/api/household/person", { name: p.name, profile })); say("p-msg-" + p.name, "Saved."); }
+    catch (e) { say(msg.id, e.message, "err"); }
+    save.disabled = false;
+  });
+  lock(card, V.can_edit && p.can_edit);
+  return card;
+}
+
+async function saving(button, msg, path, body) {
+  $(button).disabled = true;
+  try { render(await api(path, body)); say(msg, "Saved."); } catch (e) { say(msg, e.message, "err"); }
+  $(button).disabled = false;
+}
+$("add-name").addEventListener("click", () => { if ($("names").children.length < 8) nameInput("").focus(); });
+$("names-save").addEventListener("click", async () => {
+  const people = [...$("names").children].map((i) => i.value.trim()).filter(Boolean);
+  if (!people.length) { say("names-msg", "Enter at least one name.", "err"); return; }
+  $("names-save").disabled = true;
+  try { await api("/api/setup", { people }); render(await api("/api/household")); say("names-msg", "Saved."); }
+  catch (e) { say("names-msg", e.message, "err"); }
+  $("names-save").disabled = false;
+});
+$("h-fee-add").addEventListener("click", () => fees.add());
+$("loan-add").addEventListener("click", () => loans.add());
+$("r-group-add").addEventListener("click", () => groups.add());
+$("r-share-add").addEventListener("click", () => shares.add());
+$("r-card-add").addEventListener("click", () => cards.add());
+$("h-save").addEventListener("click", () => saving("h-save", "h-msg", "/api/household/profile", { household: {
+  goals: $("h-goals").value, context: $("h-context").value, upcoming_changes: $("h-upcoming").value, open_items: $("h-open").value,
+  savings_rule: $("h-savings-rule").checked,
+  home_value: { value: $("h-home").value, as_of: $("h-home-asof").value },
+  annual_fee_removed: Object.fromEntries(fees.get().filter((f) => f.mask).map((f) => [f.mask, f.date])) } }));
+$("loans-save").addEventListener("click", () => saving("loans-save", "loans-msg", "/api/household/loans", { loans: loans.get() }));
+$("r-save").addEventListener("click", () => saving("r-save", "r-msg", "/api/household/rules", { rules: {
+  loan_payees: $("r-payees").value, p2p_apps: $("r-p2p").value, merchant_groups: groups.get(),
+  shared_bill_share: shares.get(), card_rewards: cards.get(), legacy_apple_owner: V.rules.legacy_apple_owner || "" } }));
+$("a-add").addEventListener("click", async () => {
+  $("a-add").disabled = true;
+  try {
+    render(await api("/api/household/advice", { decision: $("a-decision").value, recommendation: $("a-rec").value, note: $("a-note").value }));
+    $("a-rec").value = ""; $("a-note").value = ""; say("a-msg", "Added.");
+  } catch (e) { say("a-msg", e.message, "err"); }
+  $("a-add").disabled = false;
+});
+api("/api/household").then(render).catch((e) => { $("load-err").hidden = false; $("load-err").textContent = "Couldn't load the household profile: " + e.message; });
+// Who can sign in (the owner's part: roles, sign-in resets and invitations).
+(() => {
+if (!SESSION || !SESSION.people) { $("signin").hidden = true; return; }
+const sayI = (text, cls) => { $("inv-msg").textContent = text; $("inv-msg").className = cls || ""; };
+const ROLES = [["owner", "Owner"], ["member", "Member"], ["viewer", "Viewer"]];
+function render(v) {
+  const host = $("accounts");
+  host.replaceChildren();
+  if (v.household) $("house-name").textContent = v.household;
+  if (!v.local) $("inv-how").textContent = `There's no link for this server: send them its address, ${location.origin}, and tell them to sign in there with this email. They'll be in the household straight away (if they already use this server, it waits for them under Your households in the menu under their name). They need to be able to sign in first: this server signs people in through another service, so if they can't, ask whoever runs this server to let them in.`;
+  for (const u of v.users) {
+    const row = el("div", "acct");
+    const who = el("div", "who");
+    who.append(el("b", "", u.name), el("span", "", u.email + (u.locked ? " (locked for a few minutes)" : "")));
+    row.append(el("span", "avatar", (u.name || u.email || "?").trim().charAt(0).toUpperCase()), who);
+    const sel = el("select"); sel.setAttribute("aria-label", "Role of " + u.name);
+    for (const [val, label] of ROLES) { const o = el("option", "", label); o.value = val; sel.append(o); }
+    sel.value = u.role;
+    sel.onchange = async () => { try { render(await api("/api/users/role", { id: u.id, role: sel.value })); } catch (e) { sayI(e.message, "err"); render(v); } };
+    row.append(sel);
+    if (u.can_reset) {
+      const rs = el("button", "", "Reset sign-in"); rs.type = "button";
+      rs.onclick = async () => {
+        if (rs.dataset.sure !== "1") { rs.dataset.sure = "1"; rs.textContent = "Click again: new password and authenticator"; return; }
+        try {
+          const r = await api("/api/users/reset", { id: u.id });
+          $("inv-link").textContent = `Send this link to ${u.name}. It works once, for 48 hours, and is shown only now: ` + r.link;
+          sayI("Reset link made.", "ok"); render(r);
+        } catch (e) { sayI(e.message, "err"); }
+      };
+      row.append(rs);
+    }
+    if (!u.me) {
+      const rm = el("button", "", "Remove"); rm.type = "button";
+      rm.onclick = async () => {
+        if (rm.dataset.sure !== "1") { rm.dataset.sure = "1"; rm.textContent = "Click again to remove"; return; }
+        try { render(await api("/api/users/delete", { id: u.id })); } catch (e) { sayI(e.message, "err"); }
+      };
+      row.append(rm);
+    } else row.append(el("span", "you", "You"));
+    host.append(row);
+  }
+  for (const p of v.pending) {
+    const line = el("p", "pending", `Waiting for ${p.email} (${p.role}) to accept their invitation. `);
+    const cancel = el("button", "", "Withdraw"); cancel.type = "button";
+    cancel.onclick = async () => { try { render(await api("/api/users/cancel", { email: p.email })); } catch (e) { sayI(e.message, "err"); } };
+    line.append(cancel);
+    host.append(line);
+  }
+}
+$("inv-go").onclick = async () => {
+  try {
+    const r = await api("/api/users/invite", { email: $("inv-email").value, name: $("inv-name").value, role: $("inv-role").value });
+    $("inv-link").textContent = r.link ? "Send this link. It works once and is shown only now: " + r.link
+      : "Invited. They'll find this household when they next sign in with " + $("inv-email").value + ".";
+    sayI(r.link ? "Link made." : "Invitation saved.", "ok");
+    render(r);
+  } catch (e) { sayI(e.message, "err"); }
+};
+api("/api/users").then(render).catch((e) => sayI("Couldn't load: " + e.message, "err"));
+})();
+</script>
+</body>
+</html>
