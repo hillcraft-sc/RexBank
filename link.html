@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link an Account</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+<link rel="stylesheet" href="/ui.css">
+<style>
+#log p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="auth"><main class="box" id="main" tabindex="-1"><div class="card">
+<h1>Link an account</h1>
+<p>Environment: <span class="env">{{ENV}}</span></p>
+<p>You'll log in to your bank inside Plaid's window. Your credentials go to Plaid
+   and your bank, never to this app.</p>
+<button class="primary" id="link">Connect an account</button>
+<div id="log" role="status"></div>
+</div></main></div>
+<script>
+const CSRF = "{{CSRF}}";
+const log = (msg, cls) => {
+  const p = document.createElement("p");
+  p.textContent = msg; if (cls) p.className = cls;
+  document.getElementById("log").appendChild(p);
+};
+async function post(path, body) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRF": CSRF },
+    body: JSON.stringify(body || {}),
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+document.getElementById("link").onclick = async (ev) => {
+  const btn = ev.target; btn.disabled = true;
+  try {
+    const { link_token } = await post("/api/link_token");
+    Plaid.create({
+      token: link_token,
+      onSuccess: async (public_token, metadata) => {
+        try {
+          const res = await post("/api/exchange", { public_token });
+          log(`Linked ${res.institution} (${res.accounts} account(s)).`, "ok");
+        } catch (e) { log(`Exchange failed: ${e.message}`, "err"); }
+        btn.disabled = false;
+      },
+      onExit: (err) => {
+        if (err) log(`Exited: ${err.display_message || err.error_message || err.error_code}`, "err");
+        btn.disabled = false;
+      },
+    }).open();
+  } catch (e) { log(`Could not start Link: ${e.message}`, "err"); btn.disabled = false; }
+};
+</script>
+</body>
+</html>

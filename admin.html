@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server admin · {{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<link rel="stylesheet" href="/ui.css">
+<script src="/page.js"></script>
+<style>
+.lead { color: var(--text-secondary); margin: 0 0 18px; }
+.err { color: var(--critical); }
+.ok { color: var(--positive, inherit); }
+[hidden] { display: none !important; }
+label { display: block; margin: 14px 0 6px; }
+.row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.row:first-child { border-top: 0; padding-top: 0; }
+.row .main { flex: 1; min-width: 220px; }
+.row .main b { display: block; }
+.row .main span, .row .facts { display: block; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.row .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row .main .tag, .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); margin-left: 6px; }
+.choice { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
+.choice input { margin-top: 4px; }
+.choice span { display: block; color: var(--text-secondary); font-size: 13px; }
+.svc { padding: 12px 0; border-top: 1px solid var(--border); }
+.svc:first-child { border-top: 0; padding-top: 0; }
+.svc .picks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0 4px; }
+.svc .picks label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 500; }
+.actions { margin-top: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.link { overflow-wrap: anywhere; }
+input.short { max-width: 340px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/"><img src="/logo.png" alt="" width="28" height="28">{{APP_NAME}}</a>
+  <nav aria-label="Main"><a href="/">Back to the dashboard</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="pagetitle"><h1>Server admin</h1></div>
+  <p class="lead">The households on this server and who can use it. You see names, people, sizes and costs here, never anyone's
+    money. Each household's data is kept apart<span id="enc-note"></span>. Whoever runs the server can still technically open it,
+    because the nightly bank sync needs the keys: tell the people you host that.</p>
+  <p id="msg" role="status"></p>
+
+  <section class="card">
+    <h2>Households</h2>
+    <div id="houses"></div>
+    <h3>Start a household for someone</h3>
+    <p class="sub" id="start-how"></p>
+    <label for="start-email">Their email</label><input class="short" type="email" id="start-email" maxlength="200">
+    <label for="start-person">Their first name</label><input class="short" type="text" id="start-person" maxlength="40">
+    <label for="start-name">Household name (optional)</label><input class="short" type="text" id="start-name" maxlength="60" placeholder="Their name's household">
+    <div class="actions"><button class="primary" id="start-go" type="button">Start it</button></div>
+    <p class="sub link" id="start-link"></p>
+  </section>
+
+  <section class="card">
+    <h2>Accounts on this server</h2>
+    <div id="people"></div>
+  </section>
+
+  <section class="card">
+    <h2>Who can start a household</h2>
+    <div id="signup"></div>
+  </section>
+
+  <section class="card" id="ai-card">
+    <h2>AI service</h2>
+    <p class="sub">AI answers questions in the Ask tab, suggests categories and writes each household's review every month.
+      It's off until you choose a service here. Everything else in the app works without it.</p>
+    <div id="ai"></div>
+  </section>
+
+  <section class="card">
+    <h2>Paid services</h2>
+    <p class="sub">These run on keys whoever runs this server pays for. Bank links a household brings itself (files, SimpleFIN,
+      Enable Banking with its own registration) always work.</p>
+    <div id="services"></div>
+    <p class="sub" id="ai-budget"></p>
+  </section>
+
+  <section class="card">
+    <h2>What admins did</h2>
+    <p class="sub">Changes made on this page, and sign-ups, newest first. Only admins see this.</p>
+    <div id="events"></div>
+  </section>
+</main>
+<script>
+const SESSION = /*__SESSION__*/null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const button = (text, cls, fn) => { const b = el("button", cls || "", text); b.type = "button"; b.addEventListener("click", fn); return b; };
+async function api(path, body) {
+  const opts = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF": SESSION.csrf }, body: JSON.stringify(body) };
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { location.href = "/auth/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const say = (text, cls) => { $("msg").textContent = text; $("msg").className = cls || ""; };
+const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB";
+const ROLE = { owner: "owner", member: "member", viewer: "viewer" };
+let V = null;
+async function act(path, body, done) {
+  try { const v = await api(path, body); render(v); if (done) done(v); else say("Done.", "ok"); }
+  catch (e) { say(e.message, "err"); }
+}
+
+// Plaid's keys: pasted here (checked with Plaid, then kept encrypted on the server) unless the server's .env sets them.
+function plaidKeys(v) {
+  const box = el("div");
+  const secretName = v.plaid_env === "production" ? "Production" : "Sandbox";
+  if (v.plaid_keys === "env") { box.append(el("p", "sub", "Its keys are set in this server's .env file; change them there.")); return box; }
+  if (v.plaid_keys === "saved") {
+    box.append(el("p", "sub", "Its keys were saved on this page. Households can connect banks on their Banks page."),
+      button("Remove Plaid's keys", "", () => { if (confirm("Remove Plaid's keys? Banks already connected stop updating until keys are added again.")) act("/api/admin/plaid", { remove: true }, () => say("Removed.", "ok")); }));
+    return box;
+  }
+  if (!v.plaid_editable) { box.append(el("p", "sub", "Not set up on this server.")); return box; }
+  const how = el("p", "sub");
+  const site = el("a", "", "plaid.com"); site.href = "https://plaid.com"; site.target = "_blank"; site.rel = "noopener";
+  how.append("Connects banks in the US and Canada automatically (read-only, updated every day). It needs a Plaid account of your own: sign up at ",
+    site, ` (Plaid may charge for each connected bank; see their pricing). Then, in Plaid's dashboard, open Developers, Keys, and copy the client ID and the ${secretName} secret here.`);
+  const idIn = el("input", "short"); idIn.id = "plaid-id"; idIn.autocomplete = "off"; idIn.spellcheck = false; idIn.maxLength = 100;
+  const secIn = el("input", "short"); secIn.id = "plaid-secret"; secIn.type = "password"; secIn.autocomplete = "off"; secIn.maxLength = 100;
+  const l1 = el("label", "", "Client ID"); l1.htmlFor = "plaid-id";
+  const l2 = el("label", "", `${secretName} secret`); l2.htmlFor = "plaid-secret";
+  const go = button("Check and save", "primary", () => {
+    go.disabled = true; say("Checking the keys with Plaid…");
+    act("/api/admin/plaid", { client_id: idIn.value.trim(), secret: secIn.value.trim() },
+      () => say("Saved. Plaid is ready: households can connect banks on their Banks page.", "ok")).finally(() => { go.disabled = false; });
+  });
+  const actions = el("div", "actions"); actions.append(go);
+  box.append(how, l1, idIn, l2, secIn, actions);
+  return box;
+}
+
+// The AI service: chosen here (tried with a one-word question first, then kept encrypted) unless the .env sets it.
+function aiBox(ai) {
+  const box = el("div");
+  const cur = ai.current;
+  const svc = (id) => ai.services.find((x) => x.id === id);
+  if (cur) {
+    const models = cur.model + (cur.quick_model ? ` (quicker questions: ${cur.quick_model})` : "");
+    const cost = svc(cur.service).local ? "It costs nothing: it runs on your own computer, and nothing leaves your network."
+      : (cur.service === "claude" ? "Spending is counted at Claude's prices."
+        : cur.priced ? `Spending is counted at $${cur.price_input} and $${cur.price_output} per million tokens in and out.`
+        : "Spending isn't counted in dollars (no prices entered), so the monthly limits don't apply.")
+        + ` Households that use AI send their questions and the data needed to answer them to ${svc(cur.service).label === "Other" ? "this service" : svc(cur.service).label}.`;
+    box.append(el("p", "", `On: ${cur.label === "your local AI" ? svc(cur.service).label : cur.label}, model ${models}.`), el("p", "sub", cost));
+    if (cur.source === "env") { box.append(el("p", "sub", "Set in this server's .env file; change it there.")); return box; }
+  }
+  if (!ai.editable) { if (!cur) box.append(el("p", "sub", "Off. This server keeps its secrets in the Keychain: set AI_SERVICE and the other AI settings in its environment (see the settings file).")); return box; }
+  const form = el("div", "aiform");
+  const actions = el("div", "actions");
+  if (cur) {
+    form.hidden = true;
+    actions.append(button("Change", "", () => { form.hidden = false; actions.hidden = true; }),
+      button("Turn AI off", "", () => { if (confirm("Turn AI off for the whole server? The Ask tab, category suggestions and reviews stop until it's set up again. Past answers and reviews stay.")) act("/api/admin/ai", { remove: true }, () => say("AI is off.", "ok")); }));
+    box.append(actions);
+  } else {
+    box.append(el("p", "sub", "Off. Choose a service to turn it on."));
+  }
+  const field = (label, input) => { const l = el("label", "", label); l.htmlFor = input.id; const w = el("div"); w.append(l, input); return w; };
+  const input = (id, type, max) => { const i = el("input", "short"); i.id = id; i.type = type || "text"; i.autocomplete = "off"; i.spellcheck = false; if (max) i.maxLength = max; return i; };
+  const pick = el("select"); pick.id = "ai-service";
+  for (const x of ai.services) { const o = el("option", "", x.id === "other" ? "Another service (OpenAI-compatible)" : x.label + (x.local ? " (on your own computer)" : "")); o.value = x.id; pick.append(o); }
+  const hint = el("p", "sub");
+  const name = input("ai-name", "text", 40); name.placeholder = "What people see, e.g. OpenRouter";
+  const addr = input("ai-url", "url", 300);
+  const key = input("ai-key", "password", 500);
+  const list = el("datalist"); list.id = "ai-models";
+  const model = input("ai-model", "text", 200); model.setAttribute("list", "ai-models");
+  const quick = input("ai-quick", "text", 200); quick.setAttribute("list", "ai-models"); quick.placeholder = "Optional";
+  const pin = input("ai-pin", "number"); pin.min = "0"; pin.step = "0.01"; pin.placeholder = "Optional";
+  const pout = input("ai-pout", "number"); pout.min = "0"; pout.step = "0.01"; pout.placeholder = "Optional";
+  const fName = field("Name", name), fAddr = field("Address", addr), fKey = field("Key", key);
+  const fPrices = el("div"); fPrices.append(el("p", "sub", "Prices, if you want spending counted in dollars and the monthly limits to apply: dollars per million tokens, from the service's price list."), field("In", pin), field("Out", pout));
+  const findBtn = button("List its models", "", async () => {
+    findBtn.disabled = true; say("Asking the service for its models…");
+    try {
+      const r = await api("/api/admin/ai/models", body());
+      list.replaceChildren(...r.models.map((m) => { const o = el("option"); o.value = m; return o; }));
+      say(r.models.length ? `It offers ${r.models.length} models: pick one in the Model box.` : "It listed no models: type the model's name.", "ok");
+    } catch (e) { say(e.message, "err"); } finally { findBtn.disabled = false; }
+  });
+  const body = () => ({ service: pick.value, name: name.value.trim(), base_url: addr.value.trim(), api_key: key.value.trim(),
+    model: model.value.trim(), quick_model: quick.value.trim(), price_input: pin.value, price_output: pout.value });
+  const show = () => {
+    const x = svc(pick.value), same = cur && cur.service === x.id;
+    fName.hidden = x.id !== "other";
+    fAddr.hidden = x.id === "claude";
+    addr.value = same ? cur.base_url : x.base_url;
+    addr.placeholder = x.id === "other" ? "https://… (the address ending in /v1)" : "";
+    fKey.hidden = x.local;
+    key.value = "";
+    key.placeholder = same && cur.key_end ? `Saved (ends in ${cur.key_end}): leave empty to keep it` : (x.key ? "" : "Only if the service needs one");
+    model.value = same ? cur.model : x.model;
+    quick.value = same ? cur.quick_model : x.quick_model;
+    fPrices.hidden = x.local || x.id === "claude";
+    pin.value = same && cur.price_input != null ? cur.price_input : ""; pout.value = same && cur.price_output != null ? cur.price_output : "";
+    list.replaceChildren();
+    hint.textContent = x.local
+      ? `Runs on your own computer, so nothing leaves your network and it costs nothing. The address works when ${x.label} runs on the same computer as this server's Docker; otherwise use that computer's address on your network. Pick a model that can call tools and read a lot at once (see Help).`
+      : x.id === "other" ? "Any service that speaks OpenAI's API: OpenRouter, Groq, Mistral, Azure, GitHub Models, vLLM and others. Its address usually ends in /v1."
+      : `Uses a key from your own ${x.label} account (${x.where}); you pay the service for what the app uses. Use a key just for this app, with a spending limit.` + (x.id === "claude" ? " Quick questions go to the cheaper model." : "");
+  };
+  pick.addEventListener("change", show);
+  pick.value = cur ? cur.service : "claude";
+  show();
+  const go = button("Try it and turn on", "primary", () => {
+    go.disabled = true; say("Trying the service with a short question…");
+    act("/api/admin/ai", body(), () => say("Done. AI is on for the households you offer it to (below, under Paid services).", "ok")).finally(() => { go.disabled = false; });
+  });
+  const fModel = field("Model", model), fQuick = field("Quicker model for simple questions", quick);
+  const formActions = el("div", "actions"); formActions.append(findBtn, go);
+  form.append(field("Service", pick), hint, fName, fAddr, fKey, fModel, fQuick, list, fPrices, formActions);
+  box.append(form);
+  return box;
+}
+
+function render(v) {
+  V = v;
+  $("ai").replaceChildren(aiBox(v.ai));
+  $("enc-note").textContent = v.encrypted ? ", each in its own encrypted database" : ", each in its own database (not encrypted: see the docs on DB_KEY)";
+  $("start-how").textContent = v.auth === "local"
+    ? "It starts empty, with them as its owner. You get a one-time link to send them: they create their account with it (or, if they already have one, accept while signed in)."
+    : "It starts empty, with them as its owner. They see it the next time they sign in with this email.";
+
+  const houses = $("houses"); houses.replaceChildren();
+  for (const h of v.households) {
+    const row = el("div", "row");
+    const main = el("div", "main");
+    main.append(el("b", "", h.name));
+    const who = h.people.map((p) => `${p.name} (${ROLE[p.role]})`).join(", ") || "Nobody yet";
+    main.append(el("span", "", who + (h.pending.length ? ` · invited: ${h.pending.join(", ")}` : "")));
+    main.append(el("span", "facts", `${size(h.size)} · last sync ${h.last_sync || "never"} · AI this month $${h.ai_month.toFixed(2)} · since ${h.created}`));
+    const btns = el("div", "btns");
+    btns.append(button("Rename", "", () => {
+      const name = prompt("New name for " + h.name, h.name);
+      if (name && name.trim() !== h.name) act("/api/admin/households/rename", { id: h.id, name });
+    }));
+    if (v.households.length > 1) btns.append(button("Delete", "", () => {
+      const typed = prompt(`This deletes ${h.name} and all its data for everyone in it. It can't be undone. Type its name to confirm:`);
+      if (typed != null) act("/api/admin/households/delete", { id: h.id, confirm: typed }, () => say(`${h.name} was deleted.`, "ok"));
+    }));
+    row.append(main, btns);
+    houses.append(row);
+  }
+
+  const people = $("people"); people.replaceChildren();
+  for (const p of v.people) {
+    const row = el("div", "row");
+    const main = el("div", "main");
+    const name = el("b", "", p.name);
+    if (p.admin) name.append(el("span", "tag", "admin"));
+    if (p.me) name.append(el("span", "tag", "you"));
+    main.append(name, el("span", "", p.email || "no email"));
+    main.append(el("span", "facts", (p.households.map((h) => `${h.name} (${ROLE[h.role]})`).join(", ") || "In no household")
+      + (p.last_seen ? ` · last seen ${p.last_seen}` : "")));
+    const btns = el("div", "btns");
+    if (!p.households.length) btns.append(button("Give them a household", "", () => act("/api/admin/households/create", { id: p.id })));
+    if (!p.me) btns.append(button(p.admin ? "Remove admin" : "Make admin", "", () => act("/api/admin/person", { id: p.id, action: p.admin ? "not_admin" : "admin" })));
+    if (p.local && v.auth === "local") btns.append(button("Reset sign-in", "", () => {
+      if (confirm(`Make a link that lets ${p.name} choose a new password and authenticator? Their old ones stop working when they use it.`))
+        act("/api/admin/person", { id: p.id, action: "reset" }, (r) => say(`Send this to ${p.name} yourself. It works once, for 48 hours: ${r.link}`, "ok"));
+    }));
+    if (!p.me) btns.append(button("Remove", "", () => {
+      if (confirm(`Take ${p.name} off this server? They're signed out everywhere and lose access to every household. Their households' data stays.`))
+        act("/api/admin/person", { id: p.id, action: "remove" }, () => say(`${p.name} was removed.`, "ok"));
+    }));
+    row.append(main, btns);
+    people.append(row);
+  }
+  for (const i of v.new_invites) {
+    const row = el("div", "row");
+    const main = el("div", "main");
+    main.append(el("b", "", i.name || i.email), el("span", "", `${i.email} · invited to start a household`));
+    row.append(main, button("Withdraw", "", () => act("/api/admin/invite/cancel", { email: i.email })));
+    people.append(row);
+  }
+
+  const modes = [
+    ["invite", "Only people you invite", "You start households for people here, and owners invite others into theirs."],
+    ["open", "Anyone who can sign in", v.auth === "local"
+      ? "A Create an account link appears on the sign-in page. Anyone who can reach this server can then make an account and an empty household, so only use this on a private network."
+      : "Anyone your sign-in service lets in gets an empty household of their own the first time they sign in."],
+  ];
+  if (v.auth !== "local") modes.push(["join", "Everyone joins the first household", "As before households existed: whoever your sign-in service lets in is an owner of the first household."]);
+  const signup = $("signup"); signup.replaceChildren();
+  for (const [id, label, help] of modes) {
+    const c = el("label", "choice");
+    const r = el("input"); r.type = "radio"; r.name = "signup"; r.value = id; r.checked = v.signup === id;
+    r.addEventListener("change", () => act("/api/admin/signup", { mode: id }, () => say("Saved.", "ok")));
+    const t = el("div"); t.append(el("b", "", label), el("span", "", help));
+    c.append(r, t);
+    signup.append(c);
+  }
+
+  const services = $("services"); services.replaceChildren();
+  for (const s of v.services) {
+    const box = el("div", "svc");
+    box.append(el("b", "", s.label));
+    if (s.id === "plaid") { box.id = "plaid-keys"; box.append(plaidKeys(v)); }
+    if (!s.configured) { if (s.id !== "plaid") box.append(el("p", "sub", "Not set up on this server.")); services.append(box); continue; }
+    const sel = el("select"); sel.setAttribute("aria-label", s.label + ": who can use it");
+    for (const [val, text] of [["all", "Every household"], ["some", "Only the households ticked"]]) { const o = el("option", "", text); o.value = val; sel.append(o); }
+    sel.value = s.access === "all" ? "all" : "some";
+    const picks = el("div", "picks");
+    picks.hidden = s.access === "all";
+    const chosen = new Set(s.access === "all" ? [] : s.access);
+    const save = () => act("/api/admin/access", { service: s.id, value: sel.value === "all" ? "all" : [...picks.querySelectorAll("input:checked")].map((i) => Number(i.value)) }, () => say("Saved.", "ok"));
+    for (const h of v.households) {
+      const l = el("label"); const c = el("input"); c.type = "checkbox"; c.value = h.id; c.checked = chosen.has(h.id);
+      c.addEventListener("change", save);
+      l.append(c, document.createTextNode(h.name)); picks.append(l);
+    }
+    sel.addEventListener("change", () => { picks.hidden = sel.value === "all"; save(); });
+    box.append(el("div", "", ""), sel, picks);
+    services.append(box);
+  }
+  const EVENTS = { signup_changed: "Sign-up changed", access_changed: "Paid service access changed", plaid_keys_changed: "Plaid keys changed", ai_settings_changed: "AI settings changed", household_created: "Household started",
+    household_deleted: "Household deleted", admin_changed: "Admin changed", reset_link_made: "Sign-in reset link made",
+    person_removed: "Person removed", invitation_made: "Invited to start a household", sign_up_started: "Signed up" };
+  $("events").replaceChildren(...(v.events.length ? v.events.map((e) => {
+    const row = el("div", "row"), main = el("div", "main");
+    main.append(el("b", "", (EVENTS[e.kind] || e.kind) + (e.detail ? ": " + e.detail : "")),
+      el("span", "", [e.at, e.email, e.ip].filter(Boolean).join(" · ")));
+    row.append(main);
+    return row;
+  }) : [el("p", "sub", "Nothing yet.")]));
+  $("ai-budget").textContent = "AI spending limits: " + (v.ai_household_budget ? `$${v.ai_household_budget} a month for each household` : "none for each household")
+    + (v.ai_server_budget ? `, and $${v.ai_server_budget} a month for the whole server (AI_SERVER_MONTHLY_BUDGET).` : ". Set AI_SERVER_MONTHLY_BUDGET to cap the whole server.");
+}
+
+$("start-go").addEventListener("click", () => act("/api/admin/households/create",
+  { email: $("start-email").value, person: $("start-person").value, name: $("start-name").value }, (r) => {
+    $("start-link").textContent = r.link ? "Send this link to them yourself. It works once, for 48 hours, and is shown only now: " + r.link
+      : "Done. They'll see it when they next sign in with " + $("start-email").value + ".";
+    $("start-email").value = ""; $("start-person").value = ""; $("start-name").value = "";
+    say("Household started.", "ok");
+  }));
+api("/api/admin").then(render).catch((e) => say("Couldn't load: " + e.message, "err"));
+</script>
+</body>
+</html>

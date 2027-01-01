@@ -1,0 +1,4 @@
+# A made-up test value that sat in smoke/api_tokens.py for one commit (removed in the next). Not a secret.
+42dd01a477e898ede12a2ce9a347b8a6334afa88:smoke/api_tokens.py:generic-api-key:14
+# The public RFC 6238 test secret in a test, before it was marked inline. Not a secret.
+21a27a504853c7ab8cf6c7125a9b1169e4f35903:apple/RexBankKit/Tests/RexBankKitTests/TOTP.swift:generic-api-key:31

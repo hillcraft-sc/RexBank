@@ -1,0 +1,7 @@
+# The Xcode project is generated from RexBank/project.yml (xcodegen generate).
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+Local.xcconfig
